@@ -1,0 +1,3170 @@
+<!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- Visual Studio Code: Open `index.html` with Live Server extension to preview & test -->
+  <title>Booniko Uqub - Telegram Mini App</title>
+  <!-- Tailwind CSS & Telegram WebApp SDK -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- ==================== SECTION 1: STYLES & THEME TOKENS ==================== -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            app: {
+              obsidian: 'var(--bg-obsidian, #0F110E)',
+              charcoal: 'var(--bg-charcoal, #181B16)',
+              surface: 'var(--bg-surface, #1E221B)',
+              'surface-alt': 'var(--bg-surface-alt, #252A21)',
+              dark: 'var(--border-dark, #2D3328)',
+              accent: 'var(--color-accent, #F5B915)',
+              secondary: 'var(--color-secondary, #16A34A)',
+              primary: 'var(--text-primary, #FFFFFF)',
+              muted: 'var(--text-muted, #9CA3AF)',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #0F110E;
+      --bg-charcoal: #181B16;
+      --bg-surface: #1E221B;
+      --bg-surface-alt: #252A21;
+      --border-dark: #2D3328;
+      --color-accent: #F5B915;
+      --color-secondary: #16A34A;
+      --text-primary: #FFFFFF;
+      --text-muted: #9CA3AF;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gold-glow {
+      box-shadow: 0 6px 24px -4px color-mix(in srgb, var(--color-accent) 35%, transparent);
+    }
+
+    .emerald-glow {
+      box-shadow: 0 6px 24px -4px color-mix(in srgb, var(--color-secondary) 42%, transparent);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-slide-up {
+      animation: slideUp 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-app-obsidian text-app-primary min-h-screen flex flex-col">
+
+  <!-- ==================== SECTION 2: MARKUP (HEADER, TABS, MODALS) ==================== -->
+  <header class="sticky top-0 z-30 bg-app-charcoal/95 backdrop-blur-md border-b border-app-dark">
+    <div class="max-w-md mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-app-accent/15 border border-app-accent/40 flex items-center justify-center text-app-accent shrink-0 text-lg">
+          🏆
+        </div>
+        <div class="font-extrabold text-sm sm:text-base leading-tight text-app-accent truncate">
+          Booniko Uqub
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onclick="openThemeModal()"
+          class="w-9 h-9 rounded-full bg-app-surface hover:bg-app-surface-alt border border-app-dark flex items-center justify-center text-sm cursor-pointer transition"
+          title="App Color / Theme"
+          aria-label="App Color / Theme"
+        >
+          🎨
+        </button>
+
+        <button
+          type="button"
+          onclick="openLanguageModal()"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-app-surface hover:bg-app-surface-alt border border-app-dark text-xs font-semibold text-app-primary transition cursor-pointer"
+        >
+          <span>🌐</span>
+          <span id="headerLangLabel">Afaan Oromoo</span>
+          <span class="text-app-muted text-[10px]">▾</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="shareTelegramMiniAppLink()"
+          class="w-9 h-9 rounded-full bg-app-surface hover:bg-app-surface-alt border border-app-dark flex items-center justify-center text-sm text-emerald-400 transition cursor-pointer"
+          title="Share Mini App Link"
+          aria-label="Share Mini App Link"
+        >
+          📤
+        </button>
+
+        <button
+          type="button"
+          onclick="openAdminAccess()"
+          class="w-9 h-9 rounded-full bg-app-surface hover:bg-app-surface-alt border border-app-dark flex items-center justify-center text-sm text-app-accent transition cursor-pointer"
+          title="Admin Panel"
+          aria-label="Admin Panel"
+        >
+          🛡️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Optional Update Broadcast Banner -->
+  <div id="updateBroadcastBanner" class="hidden max-w-md w-full mx-auto px-3.5 pt-2.5">
+    <div class="rounded-2xl bg-app-accent/15 border border-app-accent/40 px-3.5 py-2 flex items-center justify-between gap-2">
+      <p id="updateBroadcastText" class="text-xs font-semibold text-app-accent leading-snug"></p>
+      <button type="button" onclick="dismissUpdateBanner()" class="text-xs font-bold text-app-accent/80 hover:text-app-primary px-1.5 cursor-pointer">
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast / Status Banner -->
+  <div id="statusBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none">
+    <div id="statusBannerInner" class="rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl border backdrop-blur-md text-center"></div>
+  </div>
+
+  <!-- Main Content Container -->
+  <div class="flex-1 max-w-md w-full mx-auto px-3.5 pt-3 pb-24">
+
+    <!-- TAB 1: HOME (POOL AT TOP + 3 CARS) -->
+    <main id="tab-home" class="tab-panel space-y-3.5">
+      <section class="rounded-2xl bg-app-charcoal border border-app-dark p-3 space-y-2 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-sm">🔢</span>
+            <span class="text-xs font-extrabold text-app-primary truncate" data-i18n="topPoolHeading">Kuusa Lakkoofsaa Konkolaataa</span>
+          </div>
+          <span id="topPoolBadge" class="px-2.5 py-0.5 rounded-full bg-app-accent/15 border border-app-accent/40 text-app-accent text-[11px] font-black tabular-nums shrink-0">
+            1 – 4,000
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span id="topPoolCarRangesText" class="text-app-muted truncate tabular-nums">
+            #1: 1–4,000 • #2: 1–4,000 • #3: 1–4,000
+          </span>
+          <button
+            type="button"
+            onclick="openNumbersModal()"
+            class="px-2.5 py-1 rounded-xl bg-app-accent/15 hover:bg-app-accent/25 border border-app-accent/40 text-app-accent font-extrabold text-[11px] shrink-0 cursor-pointer"
+          >
+            🎯 <span data-i18n="browsePoolBtn">Ilaali</span>
+          </button>
+        </div>
+      </section>
+
+      <div id="carSwitcherGrid" class="grid grid-cols-3 gap-2"></div>
+
+      <section id="emptyCarStateCard" class="hidden rounded-3xl bg-app-charcoal border border-app-dark p-6 text-center space-y-3.5 shadow-xl">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-app-surface border border-app-dark flex items-center justify-center text-3xl">
+          🚗
+        </div>
+        <div class="space-y-1">
+          <h2 id="emptySlotHeading" class="text-base font-extrabold text-app-primary"></h2>
+          <p class="text-xs text-app-muted leading-relaxed" data-i18n="emptySlotDesc">
+            Maqaa konkolaataa, suuraa, gatii tikeetii fi baay'ina lakkoofsaa (1–4,000) galchuuf Admin bani.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="openAdminAccess()"
+          class="w-full py-3 rounded-2xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs sm:text-sm gold-glow cursor-pointer transition"
+        >
+          🛡️ <span data-i18n="setupCarAdminBtn">Konkolaataa Dabali / Gulaali (Admin)</span>
+        </button>
+      </section>
+
+      <section id="activeCarDrawCard" class="rounded-3xl bg-gradient-to-b from-app-secondary/20 via-app-charcoal to-app-charcoal border border-app-secondary/35 overflow-hidden shadow-2xl">
+        <div class="relative h-48 sm:h-52 w-full bg-app-surface overflow-hidden">
+          <img id="carHeroImage" src="" alt="" class="w-full h-full object-cover hidden" />
+          <div id="carEmojiFallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-app-surface-alt via-app-surface to-app-obsidian">
+            <span id="carHeroEmoji" class="text-6xl drop-shadow-lg">🚙</span>
+          </div>
+
+          <div class="absolute inset-0 bg-gradient-to-t from-app-charcoal via-transparent to-black/25 pointer-events-none"></div>
+
+          <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-bold text-app-accent tabular-nums">
+            <span id="carSlotBadge">#1</span> • <span id="carPoolRangeBadge">1–4,000</span>
+          </div>
+
+          <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-sm border border-white/10 flex items-center gap-1 text-xs font-bold text-app-accent">
+            <span>★★★★★</span>
+            <span class="text-white tabular-nums">5.0</span>
+          </div>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h1 id="carTitleText" class="text-xl sm:text-2xl font-black tracking-tight text-white uppercase"></h1>
+              <p id="carSubtitleText" class="text-xs sm:text-sm font-semibold text-emerald-400 mt-0.5"></p>
+            </div>
+            <button
+              type="button"
+              onclick="openAdminDirectToCars()"
+              class="px-2.5 py-1.5 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-[11px] font-bold text-app-accent shrink-0 cursor-pointer"
+            >
+              ✏️ <span data-i18n="editBtn">Gulaali</span>
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-app-muted">
+              <span>🔥</span>
+              <span data-i18n="timeRemaining">Yeroo Hafe</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <div class="rounded-2xl bg-app-obsidian/90 border border-app-dark py-2.5 px-1 text-center">
+                <div id="cdDays" class="text-lg sm:text-xl font-black text-app-accent tabular-nums leading-none">00</div>
+                <div class="text-[11px] text-app-muted mt-1 font-medium" data-i18n="days">Guyyaa</div>
+              </div>
+              <div class="rounded-2xl bg-app-obsidian/90 border border-app-dark py-2.5 px-1 text-center">
+                <div id="cdHours" class="text-lg sm:text-xl font-black text-app-accent tabular-nums leading-none">00</div>
+                <div class="text-[11px] text-app-muted mt-1 font-medium" data-i18n="hours">Sa'aatii</div>
+              </div>
+              <div class="rounded-2xl bg-app-obsidian/90 border border-app-dark py-2.5 px-1 text-center">
+                <div id="cdMins" class="text-lg sm:text-xl font-black text-app-accent tabular-nums leading-none">00</div>
+                <div class="text-[11px] text-app-muted mt-1 font-medium" data-i18n="mins">Daqiiqaa</div>
+              </div>
+              <div class="rounded-2xl bg-app-obsidian/90 border border-app-dark py-2.5 px-1 text-center">
+                <div id="cdSecs" class="text-lg sm:text-xl font-black text-app-accent tabular-nums leading-none">00</div>
+                <div class="text-[11px] text-app-muted mt-1 font-medium" data-i18n="secs">Sekondii</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-app-primary tabular-nums">
+                <span id="soldCountText">0</span> <span class="text-app-muted" data-i18n="soldLabel">Gurgurame</span>
+              </span>
+              <span id="fillPercentText" class="font-extrabold text-app-accent tabular-nums">0%</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-app-surface-alt overflow-hidden p-0.5 border border-app-dark">
+              <div id="progressBarFill" class="h-full rounded-full bg-gradient-to-r from-app-secondary to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-app-muted tabular-nums">
+              <span><span id="remainingCountText">0</span> <span data-i18n="remainingTickets">tikeetii hafan</span></span>
+              <span><span data-i18n="poolSpanLabel">Kuusa</span>: <span id="poolRangeSummary">1–4,000</span></span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-app-obsidian/85 border border-app-dark p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-medium text-app-muted" data-i18n="ticketPriceLabel">Gatii Tikeetii</div>
+                <div id="unitPriceText" class="text-lg sm:text-xl font-black text-app-accent tabular-nums">0 Birr</div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="changeTicketQuantity(-1)"
+                  class="w-9 h-9 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark flex items-center justify-center text-base font-extrabold text-app-primary cursor-pointer active:scale-95 transition"
+                >
+                  −
+                </button>
+                <span id="ticketQtyText" class="w-7 text-center text-base font-black tabular-nums">1</span>
+                <button
+                  type="button"
+                  onclick="changeTicketQuantity(1)"
+                  class="w-9 h-9 rounded-xl bg-app-accent hover:brightness-110 flex items-center justify-center text-base font-black text-black cursor-pointer active:scale-95 transition"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-app-dark flex items-center justify-between text-xs">
+              <span class="text-app-muted font-medium" data-i18n="selectedNumbersLabel">Lakkoofsa Filatame:</span>
+              <div id="selectedNumbersPills" class="flex flex-wrap justify-end gap-1 max-w-[65%]"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-app-muted font-semibold" data-i18n="totalAmountLabel">Waliigala Gatii:</span>
+              <span id="totalAmountText" class="text-sm font-black text-emerald-400 tabular-nums">0 Birr</span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-0.5">
+            <button
+              type="button"
+              onclick="openNumbersModal()"
+              class="w-full py-3.5 px-4 rounded-2xl bg-app-accent/10 hover:bg-app-accent/15 border-2 border-app-accent text-app-accent font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
+            >
+              <span class="w-6 h-6 rounded-full bg-app-accent text-black text-xs font-black flex items-center justify-center tabular-nums" id="pickBtnBadge">1</span>
+              <span data-i18n="chooseLuckyNumbers">Lakkoofsa Carraa Filadhu</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onclick="quickPickNumbers()"
+                class="py-3.5 px-3 rounded-2xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 gold-glow cursor-pointer active:scale-[0.98] transition"
+              >
+                <span>⚡</span>
+                <span data-i18n="quickPick">Filannoo Ariifataa</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="openCheckoutModal()"
+                class="py-3.5 px-3 rounded-2xl bg-app-secondary hover:brightness-110 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 emerald-glow cursor-pointer active:scale-[0.98] transition"
+              >
+                <span id="buyBtnQtyBadge" class="w-5 h-5 rounded-full bg-black/30 text-white text-xs font-black flex items-center justify-center tabular-nums">1</span>
+                <span data-i18n="buyTicket">Tikeetii Biti</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: MY TICKETS -->
+    <section id="tab-tickets" class="tab-panel hidden space-y-4">
+      <div class="space-y-1">
+        <h2 class="text-xl font-black text-app-primary" data-i18n="ticketsHeading">Tikeetota Koo</h2>
+        <p class="text-xs text-app-muted" data-i18n="ticketsSubheading">Haala tikeetota carraa keessanii lakkoofsa bilbilaatiin hordofaa</p>
+      </div>
+
+      <div class="flex gap-2">
+        <input
+          id="ticketPhoneInput"
+          type="tel"
+          oninput="handleTicketPhoneFilter(this.value)"
+          placeholder="251911223344"
+          class="flex-1 px-3.5 py-3 rounded-2xl bg-app-charcoal border border-app-dark text-sm font-semibold text-app-primary placeholder:text-app-muted/60 focus:outline-none focus:border-app-accent tabular-nums"
+        />
+        <button
+          type="button"
+          onclick="handleTicketPhoneFilter(document.getElementById('ticketPhoneInput').value)"
+          class="px-4 py-3 rounded-2xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs sm:text-sm flex items-center gap-1.5 gold-glow cursor-pointer shrink-0"
+        >
+          <span>🔍</span>
+          <span data-i18n="searchBtn">Barbaadi</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="rounded-2xl bg-app-secondary/15 border border-app-secondary/40 p-3 text-center">
+          <div id="statActiveCount" class="text-2xl font-black text-emerald-400 tabular-nums">0</div>
+          <div class="text-[11px] font-semibold text-emerald-300/80 mt-0.5">Active</div>
+        </div>
+        <div class="rounded-2xl bg-app-accent/15 border border-app-accent/40 p-3 text-center">
+          <div id="statPendingCount" class="text-2xl font-black text-app-accent tabular-nums">0</div>
+          <div class="text-[11px] font-semibold text-app-accent/80 mt-0.5">Pending</div>
+        </div>
+        <div class="rounded-2xl bg-app-charcoal border border-app-dark p-3 text-center">
+          <div id="statTotalCount" class="text-2xl font-black text-app-primary tabular-nums">0</div>
+          <div class="text-[11px] font-semibold text-app-muted mt-0.5">Total</div>
+        </div>
+      </div>
+
+      <div id="userTicketsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: WINNERS -->
+    <section id="tab-profile" class="tab-panel hidden space-y-4">
+      <div class="space-y-1">
+        <h2 class="text-xl font-black text-app-primary" data-i18n="winnersHeading">Mo'attoota Carraa</h2>
+        <p class="text-xs text-app-muted" data-i18n="winnersSubheading">Bu'aa carraa fi mo'attoota galmaa'an</p>
+      </div>
+      <div id="winnersListContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 4: ADMIN PANEL -->
+    <section id="tab-admin" class="tab-panel hidden space-y-4">
+      <div id="adminLockScreen" class="rounded-3xl bg-app-charcoal border border-app-dark p-5 space-y-4 shadow-xl">
+        <div class="text-center space-y-1.5">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-app-accent/15 border border-app-accent/40 flex items-center justify-center text-2xl">
+            🔐
+          </div>
+          <h2 class="text-lg font-black text-app-primary" data-i18n="adminPinTitle">PIN Admin Galchi</h2>
+          <p class="text-xs text-app-muted" data-i18n="adminPinDesc">Konkolaataa 3, kuusa lakkoofsaa, kaffaltii fi bittoota to'achuuf PIN galchi</p>
+        </div>
+
+        <form onsubmit="verifyAdminPin(event)" class="space-y-3">
+          <input
+            id="adminPinInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="••••"
+            class="w-full px-4 py-3 rounded-2xl bg-app-obsidian border border-app-dark text-center text-lg font-black tracking-[0.4em] text-app-accent focus:outline-none focus:border-app-accent tabular-nums"
+          />
+          <button
+            type="submit"
+            class="w-full py-3 rounded-2xl bg-app-accent hover:brightness-110 text-black font-extrabold text-sm gold-glow cursor-pointer"
+          >
+            🔓 <span data-i18n="unlockBtn">Bani (Unlock)</span>
+          </button>
+        </form>
+
+        <p class="text-[11px] text-center text-app-muted tabular-nums">
+          Default PIN: <span class="text-app-accent font-bold">1234</span>
+        </p>
+      </div>
+
+      <div id="adminDashboard" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2 rounded-2xl bg-app-charcoal border border-app-dark px-3.5 py-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🛡️</span>
+            <span class="text-sm font-extrabold text-app-accent" data-i18n="adminPanelHeading">To'annoo Admin</span>
+          </div>
+          <button
+            type="button"
+            onclick="lockAdminPanel()"
+            class="px-3 py-1.5 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-xs font-bold text-app-muted hover:text-app-primary cursor-pointer"
+          >
+            🔒 <span data-i18n="lockBtn">Cufi</span>
+          </button>
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" data-admin-sec="cars" onclick="switchAdminSection('cars')" class="admin-sec-btn px-3 py-2 rounded-xl bg-app-accent text-black font-extrabold text-xs whitespace-nowrap cursor-pointer">
+            🚗 <span data-i18n="adminSecCars">Konkolaataa 3</span>
+          </button>
+          <button type="button" data-admin-sec="accounts" onclick="switchAdminSection('accounts')" class="admin-sec-btn px-3 py-2 rounded-xl bg-app-charcoal text-app-muted border border-app-dark font-bold text-xs whitespace-nowrap cursor-pointer">
+            🏦 <span data-i18n="adminSecAccounts">Akkaawuntii (4)</span>
+          </button>
+          <button type="button" data-admin-sec="buyers" onclick="switchAdminSection('buyers')" class="admin-sec-btn px-3 py-2 rounded-xl bg-app-charcoal text-app-muted border border-app-dark font-bold text-xs whitespace-nowrap cursor-pointer">
+            👥 <span data-i18n="adminSecBuyers">Bittoota</span>
+          </button>
+          <button type="button" data-admin-sec="winners" onclick="switchAdminSection('winners')" class="admin-sec-btn px-3 py-2 rounded-xl bg-app-charcoal text-app-muted border border-app-dark font-bold text-xs whitespace-nowrap cursor-pointer">
+            🏆 <span data-i18n="adminSecWinners">Mo'attoota</span>
+          </button>
+          <button type="button" data-admin-sec="security" onclick="switchAdminSection('security')" class="admin-sec-btn px-3 py-2 rounded-xl bg-app-charcoal text-app-muted border border-app-dark font-bold text-xs whitespace-nowrap cursor-pointer">
+            ⚙️ <span data-i18n="adminSecSecurity">PIN & Update</span>
+          </button>
+        </div>
+
+        <!-- Admin Sub-Panel A: 3 Cars & Pool -->
+        <div id="adminSec-cars" class="admin-sec space-y-3">
+          <form onsubmit="saveAllThreeCarsSettings(event)" class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-3.5">
+            <div>
+              <h3 class="text-sm font-black text-app-primary" data-i18n="editCarTitle">Konkolaataa 3 Yeroo Tokkotti Galchi</h3>
+              <p class="text-[11px] text-app-muted" data-i18n="editCarSub">Konkolaataa sadanuu yeroo tokkotti galchi; kuusni lakkoofsaa (1–4,000) galchuuf qophaa'eera</p>
+            </div>
+
+            <div class="rounded-2xl bg-app-surface border border-app-dark p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-app-primary" data-i18n="poolAdminTitle">Kuusa Lakkoofsotaa Konkolaataa (1–4,000)</span>
+                <span class="text-xs font-black text-app-accent tabular-nums">1 – <span id="adminPoolPreviewSpan">4,000</span></span>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="adjustEditorPool(-500)" class="py-1.5 rounded-lg bg-red-950/80 border border-red-800/60 text-red-200 font-extrabold text-xs cursor-pointer">-500</button>
+                <button type="button" onclick="adjustEditorPool(-100)" class="py-1.5 rounded-lg bg-app-surface-alt border border-app-dark text-app-primary font-extrabold text-xs cursor-pointer">-100</button>
+                <button type="button" onclick="adjustEditorPool(100)" class="py-1.5 rounded-lg bg-app-surface-alt border border-app-dark text-app-accent font-extrabold text-xs cursor-pointer">+100</button>
+                <button type="button" onclick="adjustEditorPool(500)" class="py-1.5 rounded-lg bg-app-secondary text-white font-extrabold text-xs cursor-pointer">+500</button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-app-muted mb-1" data-i18n="minNumLabel">Jalqaba (Min)</label>
+                  <input
+                    id="adminMinPoolInput"
+                    type="number"
+                    min="1"
+                    max="4000"
+                    value="1"
+                    oninput="syncAllThreePoolPreview()"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-app-obsidian border border-app-dark text-app-primary text-xs font-bold tabular-nums focus:outline-none focus:border-app-accent"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-app-muted mb-1" data-i18n="maxNumLabel">Dhuma (Max ≤ 4000)</label>
+                  <input
+                    id="adminMaxPoolInput"
+                    type="number"
+                    min="1"
+                    max="4000"
+                    value="4000"
+                    oninput="syncAllThreePoolPreview()"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-app-obsidian border border-app-dark text-app-accent text-xs font-black tabular-nums focus:outline-none focus:border-app-accent"
+                  />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span id="nonOverlapPreviewBadge" class="text-[11px] font-bold text-emerald-400 tabular-nums">
+                  #1: 1–4000 | #2: 1–4000 | #3: 1–4000
+                </span>
+                <button
+                  type="button"
+                  onclick="distributeThreeCarPoolsEvenly()"
+                  class="px-2.5 py-1 rounded-lg bg-app-accent/15 hover:bg-app-accent/25 border border-app-accent/40 text-app-accent font-extrabold text-[11px] cursor-pointer shrink-0"
+                >
+                  ⚖️ <span data-i18n="splitEvenlyBtn">1–4,000 Guuti</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="allThreeCarsEditorContainer" class="space-y-3"></div>
+
+            <div class="flex gap-2 pt-1">
+              <button
+                type="submit"
+                class="flex-1 py-3 rounded-2xl bg-app-secondary hover:brightness-110 text-white font-extrabold text-xs emerald-glow cursor-pointer"
+              >
+                💾 <span data-i18n="saveCarBtn">Konkolaataa 3n Olkaa'i</span>
+              </button>
+              <button
+                type="button"
+                onclick="clearAllThreeCars()"
+                class="px-3.5 py-3 rounded-2xl bg-red-950/80 hover:bg-red-900 border border-red-800/60 text-red-200 font-bold text-xs cursor-pointer"
+                title="Clear All 3 Cars"
+              >
+                🗑️
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Admin Sub-Panel B: Payment Accounts -->
+        <div id="adminSec-accounts" class="admin-sec hidden space-y-3">
+          <div class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-black text-app-primary" data-i18n="manageAccountsTitle">Maqaa fi Lakkoofsa Akkaawuntii Kaffaltii (Hanga 4)</h3>
+                <p class="text-[11px] text-app-muted" data-i18n="manageAccountsSub">Akkaawuntii baankii / kaffaltii hanga 4 dabali, gulaali, ykn haqi</p>
+              </div>
+              <span id="accountsCountBadge" class="px-2.5 py-1 rounded-full bg-app-accent/15 border border-app-accent/40 text-app-accent text-[11px] font-black tabular-nums shrink-0">
+                0 / 4
+              </span>
+            </div>
+
+            <div id="adminAccountsList" class="space-y-2"></div>
+
+            <form id="addAccountForm" onsubmit="addPaymentAccount(event)" class="pt-2 border-t border-app-dark space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-extrabold text-app-accent" data-i18n="addAccountHeading">+ Akkaawuntii Haaraa Dabali</div>
+                <span id="accountLimitNotice" class="hidden text-[10px] font-bold text-amber-400">Max 4 ga'eera</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="newAccProvider" type="text" required placeholder="CBE / Telebirr / Awash / BOA" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+                <input id="newAccHolder" type="text" required placeholder="Maqaa Abbaa Akkaawuntii" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+              </div>
+              <input id="newAccNumber" type="text" required placeholder="Lakkoofsa Akkaawuntii Baankii / Bilbilaa" class="w-full px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-bold text-app-accent tabular-nums focus:outline-none focus:border-app-accent" />
+              <button id="addAccountSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs cursor-pointer">
+                ➕ <span data-i18n="addAccountBtn">Akkaawuntii Dabali</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Admin Sub-Panel C: Buyers & Receipts -->
+        <div id="adminSec-buyers" class="admin-sec hidden space-y-3">
+          <div class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-black text-app-primary" data-i18n="buyersIdentityTitle">Eenyummaa Bittootaa & Kaffaltii</h3>
+                <p class="text-[11px] text-app-muted" data-i18n="buyersIdentitySub">Maqaa, bilbila, suuraa kaffaltii fi tikeetii nama bituu to'adhu</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="exportBuyersCsv()" class="px-2.5 py-1.5 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-[11px] font-bold text-app-accent cursor-pointer">
+                  📥 CSV
+                </button>
+                <button type="button" onclick="toggleAutoVerify()" id="autoVerifyToggleBtn" class="px-3 py-1.5 rounded-xl text-[11px] font-black cursor-pointer transition">
+                  Auto-Verify: OFF
+                </button>
+              </div>
+            </div>
+            <div id="adminBuyersList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Admin Sub-Panel D: Winners -->
+        <div id="adminSec-winners" class="admin-sec hidden space-y-3">
+          <div class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-black text-app-primary" data-i18n="manageWinnersTitle">Mo'attoota Carraa Galchi / Haqi</h3>
+              <p class="text-[11px] text-app-muted" data-i18n="manageWinnersSub">Maqaa mo'ataa, lakkoofsa tikeetii fi konkolaataa galchi</p>
+            </div>
+            <form onsubmit="addWinnerEntry(event)" class="space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <input id="winnerNameInput" type="text" required placeholder="Maqaa Mo'ataa" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+                <input id="winnerPhoneInput" type="tel" placeholder="2519..." class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary tabular-nums focus:outline-none focus:border-app-accent" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="winnerTicketInput" type="number" min="1" max="4000" required placeholder="Lakkoofsa Tikeetii (1–4000)" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-bold text-app-accent tabular-nums focus:outline-none focus:border-app-accent" />
+                <select id="winnerCarSelect" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-bold text-app-primary focus:outline-none focus:border-app-accent"></select>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs cursor-pointer">
+                🏆 <span data-i18n="addWinnerBtn">Mo'ataa Dabali</span>
+              </button>
+            </form>
+            <div id="adminWinnersList" class="space-y-2 pt-2 border-t border-app-dark"></div>
+          </div>
+        </div>
+
+        <!-- Admin Sub-Panel E: PIN & Update -->
+        <div id="adminSec-security" class="admin-sec hidden space-y-3">
+          <form onsubmit="changeAdminPin(event)" class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-2.5">
+            <h3 class="text-sm font-black text-app-primary" data-i18n="changePinTitle">PIN Admin Jijjiiri</h3>
+            <input id="newAdminPinInput" type="password" inputmode="numeric" minlength="4" maxlength="8" required placeholder="PIN Haaraa (4–8 digits)" class="w-full px-3 py-2.5 rounded-xl bg-app-surface border border-app-dark text-sm font-bold text-app-accent tabular-nums focus:outline-none focus:border-app-accent" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs cursor-pointer">
+              🔑 <span data-i18n="savePinBtn">PIN Haaraa Olkaa'i</span>
+            </button>
+          </form>
+
+          <div class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-2.5">
+            <h3 class="text-sm font-black text-app-primary" data-i18n="futureUpdateTitle">Update Fuulduraa & Backup</h3>
+            <p class="text-[11px] text-app-muted" data-i18n="futureUpdateSub">Beeksisa update maxxansi ykn deetaa JSON kuusaa / deebisi</p>
+            <input id="updateNoticeInput" type="text" placeholder="Fkn: Update v2.0 — Konkolaataa haaraa dabaleera" class="w-full px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs text-app-primary focus:outline-none focus:border-app-accent" />
+            <button type="button" onclick="saveUpdateNotice()" class="w-full py-2 rounded-xl bg-app-surface-alt hover:brightness-110 border border-app-dark text-xs font-extrabold text-app-accent cursor-pointer">
+              📢 <span data-i18n="publishUpdateBtn">Beeksisa Update Maxxansi</span>
+            </button>
+
+            <textarea id="backupJsonBox" rows="4" class="w-full px-3 py-2 rounded-xl bg-app-obsidian border border-app-dark text-[11px] font-mono text-app-muted focus:outline-none focus:border-app-accent" placeholder="JSON backup..."></textarea>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="copyBackupJson()" class="py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-bold text-app-primary cursor-pointer">
+                📋 Copy JSON
+              </button>
+              <button type="button" onclick="restoreBackupJson()" class="py-2 rounded-xl bg-app-secondary text-white text-xs font-extrabold cursor-pointer">
+                ♻️ Restore JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- Telegram BotFather Mini App Setup Helper -->
+          <div class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-black text-app-primary">🤖 Telegram Bot Mini App Link & Setup</h3>
+              <span id="tgConnectionStatusBadge" class="px-2 py-0.5 rounded-full bg-app-surface border border-app-dark text-[10px] font-bold text-app-accent">
+                Mobile WebApp Ready
+              </span>
+            </div>
+            <p class="text-[11px] text-app-muted leading-relaxed">
+              1. Faayilii <span class="text-app-accent font-bold">index.html</span> HTTPS URL irratti maxxansi (GitHub Pages / Netlify / Vercel).<br />
+              2. @BotFather irratti <span class="text-app-accent font-mono">/newbot</span> -> <span class="text-app-accent font-mono">/newapp</span> ykn <span class="text-app-accent font-mono">/setmenubutton</span> tuqiitii URL kee galchi.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                id="botUsernameInput"
+                type="text"
+                placeholder="@BoonikoUqubBot (Bot Username)"
+                oninput="updateGeneratedBotLinks()"
+                class="w-full px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent"
+              />
+              <input
+                id="botMiniAppShortNameInput"
+                type="text"
+                placeholder="app (Mini App Short Name)"
+                oninput="updateGeneratedBotLinks()"
+                class="w-full px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent"
+              />
+            </div>
+            <input
+              id="botMiniAppUrlInput"
+              type="url"
+              placeholder="https://your-username.github.io/booniko-uqub/"
+              oninput="updateGeneratedBotLinks()"
+              class="w-full px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs text-app-primary focus:outline-none focus:border-app-accent"
+            />
+            <div class="rounded-xl bg-app-obsidian border border-app-dark p-2.5 space-y-1 text-[11px]">
+              <div class="text-app-muted font-bold">Link Namoonni Mobile Irratti Banan:</div>
+              <div id="generatedTelegramDirectLink" class="font-mono font-bold text-emerald-400 break-all select-all">
+                https://t.me/BoonikoUqubBot/app
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onclick="copyTelegramDirectLink()"
+                class="py-2 rounded-xl bg-app-secondary hover:brightness-110 text-white font-extrabold text-xs cursor-pointer"
+              >
+                🔗 Copy t.me Link
+              </button>
+              <button
+                type="button"
+                onclick="copyBotFatherCommand()"
+                class="py-2 rounded-xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs cursor-pointer"
+              >
+                📋 Ajaja BotFather
+              </button>
+            </div>
+          </div>
+
+          <!-- Developer & Booniko Full Usage Rights Editor -->
+          <form onsubmit="saveDeveloperRightsInfo(event)" class="rounded-2xl bg-app-charcoal border border-app-dark p-4 space-y-2.5">
+            <h3 class="text-sm font-black text-app-primary" data-i18n="devRightsAdminTitle">🧑‍💻 Odeeffannoo Hojjataa & Mirga Booniko</h3>
+            <p class="text-[11px] text-app-muted" data-i18n="devRightsAdminSub">Maqaa nama app hojjate, teessoo, email, bilbila fi mirga fayyadamaa Boonikoo gulaali</p>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="devNameInput" type="text" placeholder="Maqaa Hojjataa App" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+              <input id="devPhoneInput" type="tel" placeholder="+251 9XX XXX XXX" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary tabular-nums focus:outline-none focus:border-app-accent" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="devEmailInput" type="email" placeholder="developer@email.com" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+              <input id="devAddressInput" type="text" placeholder="Teessoo (Address)" class="px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+            </div>
+            <textarea id="devRightsNoteInput" rows="2" placeholder="Mirga guutuu fayyadamuu Boonikoo..." class="w-full px-3 py-2 rounded-xl bg-app-surface border border-app-dark text-xs text-app-primary focus:outline-none focus:border-app-accent"></textarea>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-app-secondary hover:brightness-110 text-white font-extrabold text-xs cursor-pointer">
+              💾 <span data-i18n="saveDevRightsBtn">Odeeffannoo & Mirga Olkaa'i</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Developer Credit & Booniko Full Usage Rights Card -->
+    <footer class="mt-6 rounded-2xl bg-app-charcoal/90 border border-app-dark p-3.5 space-y-2 text-[11px]">
+      <div class="flex items-center justify-between gap-2 border-b border-app-dark pb-2">
+        <span class="font-extrabold text-app-accent" data-i18n="devCreditHeading">🧑‍💻 Hojjataa App & Mirga Abbummaa</span>
+        <span class="px-2 py-0.5 rounded-full bg-app-secondary/15 border border-app-secondary/40 text-emerald-400 text-[10px] font-bold">
+          © Booniko Uqub
+        </span>
+      </div>
+
+      <p id="footerRightsStatement" class="text-app-primary/90 leading-relaxed font-medium"></p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-app-muted tabular-nums">
+        <div class="flex items-center gap-1.5 truncate">
+          <span>👤</span>
+          <span class="font-semibold text-app-primary truncate" id="footerDevName"></span>
+        </div>
+        <div class="flex items-center gap-1.5 truncate">
+          <span>📍</span>
+          <span class="truncate" id="footerDevAddress"></span>
+        </div>
+        <div class="flex items-center gap-1.5 truncate">
+          <span>📧</span>
+          <a id="footerDevEmail" href="mailto:" class="text-app-accent hover:underline truncate"></a>
+        </div>
+        <div class="flex items-center gap-1.5 truncate">
+          <span>📞</span>
+          <a id="footerDevPhone" href="tel:" class="text-app-accent hover:underline truncate"></a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-app-charcoal/95 backdrop-blur-md border-t border-app-dark">
+    <div class="max-w-md mx-auto grid grid-cols-3 py-1.5 px-2">
+      <button type="button" data-nav="home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl bg-app-accent text-black font-bold transition cursor-pointer">
+        <span class="text-lg leading-none">🏠</span>
+        <span class="text-[11px] font-bold mt-1" data-i18n="navHome">Mana</span>
+      </button>
+
+      <button type="button" data-nav="tickets" onclick="switchTab('tickets')" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl text-app-muted hover:text-app-primary transition cursor-pointer">
+        <span class="text-lg leading-none">🎟️</span>
+        <span class="text-[11px] font-semibold mt-1" data-i18n="navTickets">Tikeetota</span>
+      </button>
+
+      <button type="button" data-nav="profile" onclick="switchTab('profile')" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl text-app-muted hover:text-app-primary transition cursor-pointer">
+        <span class="text-lg leading-none">🏆</span>
+        <span class="text-[11px] font-semibold mt-1" data-i18n="navWinners">Mo'attoota</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal 1: Lucky Number Grid (1–4,000) -->
+  <div id="numbersModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-app-charcoal border border-app-dark p-4 space-y-3 max-h-[92vh] flex flex-col animate-slide-up">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="modalNumbersTitle" class="text-sm sm:text-base font-black text-app-primary truncate"></h3>
+          <div class="text-xs text-app-muted tabular-nums">
+            <span id="modalPickedCount" class="font-extrabold text-app-accent">0</span>/<span id="modalTargetQty" class="font-bold text-app-primary">1</span>
+            <span data-i18n="selectedStatusShort">filatame</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="quickPickNumbers()" class="w-9 h-9 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-300 font-black text-sm flex items-center justify-center cursor-pointer" title="Shuffle / Quick Pick">⇄</button>
+          <button type="button" onclick="clearSelectedNumbers()" class="w-9 h-9 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 font-bold text-xs flex items-center justify-center cursor-pointer" title="Clear Selected">✕</button>
+          <button type="button" onclick="closeModal('numbersModal')" class="w-9 h-9 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-app-muted hover:text-app-primary font-bold text-xs flex items-center justify-center cursor-pointer" title="Close">▾</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] bg-app-surface/90 rounded-2xl p-2 border border-app-dark">
+        <button type="button" id="filterBtn-selected" onclick="setNumberStatusFilter('selected')" class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-app-secondary/20 border border-app-secondary/60 text-white font-bold cursor-pointer transition">
+          <span class="flex items-center gap-1.5 min-w-0">
+            <span class="w-3 h-3 rounded bg-app-secondary inline-block shrink-0"></span>
+            <span class="truncate" data-i18n="legendSelected">Filatame</span>
+          </span>
+          <span id="count-selected" class="font-black tabular-nums text-[10px]">0</span>
+        </button>
+
+        <button type="button" id="filterBtn-held" onclick="setNumberStatusFilter('held')" class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-amber-950/60 border border-amber-500/50 text-amber-300 font-bold cursor-pointer transition">
+          <span class="flex items-center gap-1.5 min-w-0">
+            <span class="w-3 h-3 rounded bg-amber-950 border border-amber-400 inline-block shrink-0"></span>
+            <span class="truncate" data-i18n="legendHeld">Qabame</span>
+          </span>
+          <span id="count-held" class="font-black tabular-nums text-[10px]">0</span>
+        </button>
+
+        <button type="button" id="filterBtn-inprogress" onclick="setNumberStatusFilter('inprogress')" class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-red-950/60 border border-red-700/60 text-red-300 font-bold cursor-pointer transition">
+          <span class="flex items-center gap-1.5 min-w-0">
+            <span class="w-3 h-3 rounded bg-red-950 border border-red-500 inline-block shrink-0"></span>
+            <span class="truncate" data-i18n="legendSold">Adeemsarra / Gurgurame</span>
+          </span>
+          <span id="count-inprogress" class="font-black tabular-nums text-[10px]">0</span>
+        </button>
+
+        <button type="button" id="filterBtn-available" onclick="setNumberStatusFilter('available')" class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-app-obsidian border border-app-dark text-app-muted font-bold cursor-pointer transition">
+          <span class="flex items-center gap-1.5 min-w-0">
+            <span class="w-3 h-3 rounded bg-app-obsidian border border-app-muted/50 inline-block shrink-0"></span>
+            <span class="truncate" data-i18n="legendAvailable">Hin Filatamin</span>
+          </span>
+          <span id="count-available" class="font-black tabular-nums text-[10px]">0</span>
+        </button>
+      </div>
+
+      <div id="statusFilterBar" class="hidden flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-app-accent/15 border border-app-accent/40 text-[11px]">
+        <span id="statusFilterText" class="font-extrabold text-app-accent"></span>
+        <button type="button" onclick="setNumberStatusFilter('all')" class="px-2 py-0.5 rounded-lg bg-app-accent text-black font-black cursor-pointer" data-i18n="showAllNumbersBtn">
+          Hunda Mul’isi
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="shiftNumberGridPage(-1)" class="px-2.5 py-1.5 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-xs font-bold text-app-primary cursor-pointer">
+          ◀ <span data-i18n="prevRangeBtn">Dura</span>
+        </button>
+        <span id="gridRangeLabel" class="text-xs font-black text-app-accent tabular-nums">1 – 160</span>
+        <button type="button" onclick="shiftNumberGridPage(1)" class="px-2.5 py-1.5 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-xs font-bold text-app-primary cursor-pointer">
+          <span data-i18n="nextRangeBtn">Itti Aanuu</span> ▶
+        </button>
+      </div>
+
+      <div id="quickJumpChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <!-- Direct Jump-to-Number Box (1–4,000) -->
+      <div class="flex items-center gap-2">
+        <input
+          id="jumpToNumberInput"
+          type="number"
+          min="1"
+          max="4000"
+          onkeydown="if (event.key === 'Enter') { event.preventDefault(); jumpToTicketNumber(); }"
+          placeholder="Lakkoofsa barbaadi (1–4000)..."
+          class="flex-1 px-3 py-1.5 rounded-xl bg-app-surface border border-app-dark text-xs font-bold text-app-primary tabular-nums focus:outline-none focus:border-app-accent"
+        />
+        <button
+          type="button"
+          onclick="jumpToTicketNumber()"
+          class="px-3 py-1.5 rounded-xl bg-app-accent hover:brightness-110 text-black font-extrabold text-xs cursor-pointer shrink-0"
+        >
+          🎯 Ilaali
+        </button>
+      </div>
+
+      <div id="numbersGridContainer" class="grid grid-cols-8 gap-1.5 overflow-y-auto pr-0.5 flex-1 min-h-[260px] max-h-[380px]"></div>
+
+      <button type="button" onclick="closeModal('numbersModal')" class="w-full py-3.5 px-4 rounded-2xl bg-app-secondary hover:brightness-110 text-white font-black text-sm flex items-center justify-center gap-2.5 emerald-glow cursor-pointer transition shrink-0">
+        <span id="modalBottomQtyBadge" class="w-6 h-6 rounded-full bg-black/35 text-white text-xs font-black flex items-center justify-center tabular-nums">1</span>
+        <span data-i18n="confirmNumbersBtn">Xumuri</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal 2: Checkout & Receipt Upload -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-app-charcoal border border-app-dark p-4 space-y-3.5 max-h-[92vh] overflow-y-auto animate-slide-up">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[11px] font-bold text-app-accent uppercase tracking-wider" data-i18n="step3Of3">Sadarkaa 3ffaa keessaa 3ffaa</div>
+          <h3 class="text-base font-black text-app-primary" data-i18n="checkoutTitle">Kaffaltii & Mirkaneessa Tikeetii</h3>
+        </div>
+        <button type="button" onclick="closeModal('checkoutModal')" class="w-8 h-8 rounded-full bg-app-surface text-app-muted hover:text-app-primary font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="rounded-2xl bg-app-surface border border-app-dark p-3 space-y-1.5 text-xs">
+        <div class="flex justify-between">
+          <span class="text-app-muted" data-i18n="selectedCarLabel">Konkolaataa:</span>
+          <span id="checkoutCarTitle" class="font-extrabold text-app-primary"></span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-app-muted" data-i18n="selectedNumbersLabel">Lakkoofsa Filatame:</span>
+          <span id="checkoutNumbersText" class="font-extrabold text-app-accent tabular-nums"></span>
+        </div>
+        <div class="flex justify-between pt-1.5 border-t border-app-dark text-sm">
+          <span class="font-bold text-app-primary" data-i18n="totalAmountLabel">Waliigala Gatii:</span>
+          <span id="checkoutTotalText" class="font-black text-emerald-400 tabular-nums">0 Birr</span>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-app-primary" data-i18n="receivingAccountsLabel">Akkaawuntii Baankii / Kaffaltii Filadhu (Hanga 4)</label>
+        <div id="checkoutAccountsList" class="space-y-2"></div>
+      </div>
+
+      <form onsubmit="submitTicketOrder(event)" class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-app-muted mb-1" data-i18n="buyerNameLabel">Maqaa Guutuu Keessan</label>
+          <input id="buyerFullNameInput" type="text" required placeholder="Fkn: Caalaa Tolasaa" class="w-full px-3.5 py-2.5 rounded-xl bg-app-surface border border-app-dark text-sm font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-app-muted mb-1" data-i18n="buyerPhoneLabel">Lakkoofsa Bilbilaa</label>
+          <input id="buyerPhoneInput" type="tel" required placeholder="251911223344" class="w-full px-3.5 py-2.5 rounded-xl bg-app-surface border border-app-dark text-sm font-semibold text-app-primary tabular-nums focus:outline-none focus:border-app-accent" />
+        </div>
+
+        <div class="rounded-2xl bg-app-surface border border-app-dark p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-extrabold text-app-primary" data-i18n="receiptUploadLabel">📸 Suuraa Kaffaltii (Receipt Screenshot) *</label>
+            <button type="button" id="clearReceiptBtn" onclick="clearPendingReceipt()" class="hidden text-[11px] font-bold text-red-400 hover:underline cursor-pointer" data-i18n="removeReceiptBtn">
+              Haqi
+            </button>
+          </div>
+
+          <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-app-obsidian hover:brightness-110 border border-dashed border-app-accent/60 text-xs font-bold text-app-accent cursor-pointer transition">
+            <span>🖼️</span>
+            <span id="receiptChooseBtnText" data-i18n="chooseReceiptBtn">Suuraa Kaffaltii Filadhu (Gallery / File)</span>
+            <input id="receiptFileInput" type="file" accept="image/*" onchange="handleReceiptFileChange(event)" class="hidden" />
+          </label>
+
+          <div id="receiptPreviewBox" class="hidden rounded-xl overflow-hidden border border-app-dark bg-app-obsidian p-2 space-y-1.5">
+            <img id="receiptPreviewImg" src="" alt="Receipt Preview" class="w-full max-h-44 object-contain rounded-lg bg-black" />
+            <div id="receiptFileMeta" class="text-[11px] text-emerald-400 font-semibold truncate"></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-app-muted mb-1" data-i18n="txRefLabel">Lakkoofsa Raga Kaffaltii (Optional)</label>
+          <input id="buyerTxRefInput" type="text" placeholder="Fkn: FT26349..." class="w-full px-3.5 py-2.5 rounded-xl bg-app-surface border border-app-dark text-xs font-semibold text-app-primary focus:outline-none focus:border-app-accent" />
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-app-secondary hover:brightness-110 text-white font-extrabold text-sm emerald-glow cursor-pointer mt-1">
+          ✓ <span data-i18n="submitOrderBtn">Ajaja Tikeetii Ergi</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Receipt Viewer -->
+  <div id="receiptViewerModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-app-charcoal border border-app-dark p-4 space-y-3 animate-slide-up">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="receiptViewerTitle" class="text-sm font-black text-app-primary">Suuraa Kaffaltii</h3>
+          <p id="receiptViewerMeta" class="text-[11px] text-app-muted"></p>
+        </div>
+        <button type="button" onclick="closeModal('receiptViewerModal')" class="w-8 h-8 rounded-full bg-app-surface text-app-muted hover:text-app-primary font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="rounded-2xl bg-app-obsidian border border-app-dark p-2 max-h-[65vh] overflow-auto flex items-center justify-center">
+        <img id="receiptViewerImage" src="" alt="Full Receipt" class="max-w-full h-auto rounded-xl object-contain" />
+      </div>
+      <button type="button" onclick="closeModal('receiptViewerModal')" class="w-full py-2.5 rounded-2xl bg-app-accent text-black font-extrabold text-xs cursor-pointer" data-i18n="closeBtn">
+        Cufi
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal 4: Language Selector -->
+  <div id="languageModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-app-charcoal border border-app-dark p-4 space-y-3 animate-slide-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-app-primary">Afaan Filadhu / Language</h3>
+        <button type="button" onclick="closeModal('languageModal')" class="w-8 h-8 rounded-full bg-app-surface text-app-muted hover:text-app-primary font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2">
+        <button type="button" onclick="selectLanguage('om')" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-left cursor-pointer">
+          <span class="font-bold text-sm">Afaan Oromoo (Oromo)</span>
+          <span id="langCheck-om" class="text-app-accent font-black">●</span>
+        </button>
+        <button type="button" onclick="selectLanguage('am')" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-left cursor-pointer">
+          <span class="font-bold text-sm">አማርኛ (Amharic)</span>
+          <span id="langCheck-am" class="text-app-accent font-black">○</span>
+        </button>
+        <button type="button" onclick="selectLanguage('en')" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-left cursor-pointer">
+          <span class="font-bold text-sm">English</span>
+          <span id="langCheck-en" class="text-app-accent font-black">○</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Theme Customizer -->
+  <div id="themeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-app-charcoal border border-app-dark p-4 space-y-3.5 max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-app-primary" data-i18n="themeModalTitle">Halluu Appii Jijjiiri</h3>
+          <p class="text-[11px] text-app-muted" data-i18n="themeModalSub">Bifa filadhu ykn halluu mataa keetii qabsiisi</p>
+        </div>
+        <button type="button" onclick="closeModal('themeModal')" class="w-8 h-8 rounded-full bg-app-surface text-app-muted hover:text-app-primary font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="applyThemePreset('goldObsidian')" class="p-3 rounded-2xl bg-app-surface border border-app-dark text-left space-y-1.5 cursor-pointer hover:border-app-accent">
+          <div class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-[#F5B915] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#16A34A] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#0F110E] border border-white/20 inline-block"></span>
+          </div>
+          <div class="text-xs font-extrabold text-app-primary">Gold & Emerald</div>
+        </button>
+
+        <button type="button" onclick="applyThemePreset('royalCyan')" class="p-3 rounded-2xl bg-app-surface border border-app-dark text-left space-y-1.5 cursor-pointer hover:border-cyan-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-[#38BDF8] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#2563EB] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#0B1120] border border-white/20 inline-block"></span>
+          </div>
+          <div class="text-xs font-extrabold text-app-primary">Royal Cyan Dark</div>
+        </button>
+
+        <button type="button" onclick="applyThemePreset('crimsonFlame')" class="p-3 rounded-2xl bg-app-surface border border-app-dark text-left space-y-1.5 cursor-pointer hover:border-amber-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-[#FBBF24] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#DC2626] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#140C0C] border border-white/20 inline-block"></span>
+          </div>
+          <div class="text-xs font-extrabold text-app-primary">Crimson & Gold</div>
+        </button>
+
+        <button type="button" onclick="applyThemePreset('violetNeon')" class="p-3 rounded-2xl bg-app-surface border border-app-dark text-left space-y-1.5 cursor-pointer hover:border-purple-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-[#C084FC] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#7C3AED] inline-block"></span>
+            <span class="w-4 h-4 rounded-full bg-[#110D1D] border border-white/20 inline-block"></span>
+          </div>
+          <div class="text-xs font-extrabold text-app-primary">Violet Pulse</div>
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-app-surface border border-app-dark p-3 space-y-2.5">
+        <div class="text-xs font-extrabold text-app-primary" data-i18n="customColorsLabel">Halluu Mataa Keetii (Custom)</div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <label class="rounded-xl bg-app-obsidian border border-app-dark p-2 cursor-pointer space-y-1">
+            <span class="block text-[10px] font-bold text-app-muted">Accent</span>
+            <input id="customAccentPicker" type="color" value="#F5B915" oninput="applyCustomColors()" class="w-full h-7 rounded bg-transparent border-0 cursor-pointer" />
+          </label>
+          <label class="rounded-xl bg-app-obsidian border border-app-dark p-2 cursor-pointer space-y-1">
+            <span class="block text-[10px] font-bold text-app-muted">Action</span>
+            <input id="customSecondaryPicker" type="color" value="#16A34A" oninput="applyCustomColors()" class="w-full h-7 rounded bg-transparent border-0 cursor-pointer" />
+          </label>
+          <label class="rounded-xl bg-app-obsidian border border-app-dark p-2 cursor-pointer space-y-1">
+            <span class="block text-[10px] font-bold text-app-muted">Background</span>
+            <input id="customBgPicker" type="color" value="#0F110E" oninput="applyCustomColors()" class="w-full h-7 rounded bg-transparent border-0 cursor-pointer" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6: Order Confirmation -->
+  <div id="confirmationModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-app-charcoal border border-app-dark p-5 text-center space-y-3.5 animate-slide-up">
+      <div class="text-[11px] font-bold text-app-muted uppercase tracking-wider" data-i18n="step3Of3">Sadarkaa 3ffaa keessaa 3ffaa</div>
+      <div class="w-16 h-16 mx-auto rounded-full bg-app-secondary flex items-center justify-center text-3xl text-white emerald-glow">✓</div>
+      <h3 class="text-xl font-black text-app-primary" data-i18n="purchaseSubmittedTitle">Bittaan Ergameera!</h3>
+      <p id="confirmationDetailText" class="text-xs sm:text-sm text-app-muted leading-relaxed"></p>
+      <div class="rounded-2xl bg-app-surface border border-app-dark p-3 text-xs space-y-1">
+        <div><span class="text-app-muted">Order ID:</span> <span id="confirmOrderId" class="font-black text-app-accent tabular-nums"></span></div>
+        <div><span class="text-app-muted" data-i18n="statusLabel">Haala:</span> <span id="confirmStatusBadge" class="font-extrabold text-app-accent"></span></div>
+      </div>
+      <button type="button" onclick="finishOrderConfirmation()" class="w-full py-3.5 rounded-2xl bg-app-accent hover:brightness-110 text-black font-extrabold text-sm gold-glow cursor-pointer">
+        <span data-i18n="doneBtn">Xumuri</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SECTION 3: STATE, STORAGE & I18N ==================== -->
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const isTelegramMiniApp = Boolean(tg && typeof tg.initData === 'string' && tg.initData.length > 0);
+    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+
+    function applyTelegramDeepLinkParams() {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const startParam = (
+          (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) ||
+          urlParams.get('tgWebAppStartParam') ||
+          urlParams.get('startapp') ||
+          window.location.hash.replace('#', '') ||
+          ''
+        ).trim().toLowerCase();
+
+        if (!startParam) return;
+        if (startParam === 'car-1' || startParam === 'car1') state.activeCarId = 'car-1';
+        else if (startParam === 'car-2' || startParam === 'car2') state.activeCarId = 'car-2';
+        else if (startParam === 'car-3' || startParam === 'car3') state.activeCarId = 'car-3';
+        else if (startParam === 'tickets') setTimeout(() => switchTab('tickets'), 50);
+        else if (startParam === 'winners') setTimeout(() => switchTab('profile'), 50);
+      } catch (err) {
+        console.warn('Deep link parse skipped:', err);
+      }
+    }
+
+    function triggerHaptic(style = 'light') {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (style === 'success' || style === 'error' || style === 'warning') {
+          tg.HapticFeedback.notificationOccurred(style);
+        } else {
+          tg.HapticFeedback.impactOccurred(style);
+        }
+      } catch (err) {
+        // Ignore unsupported haptic calls outside Telegram clients
+      }
+    }
+
+    function syncTelegramChrome() {
+      if (!tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.setHeaderColor === 'function') {
+          tg.setHeaderColor(state.theme?.charcoal || '#181B16');
+        }
+        if (typeof tg.setBackgroundColor === 'function') {
+          tg.setBackgroundColor(state.theme?.obsidian || '#0F110E');
+        }
+        if (tg.BackButton) {
+          const openModalId = ['numbersModal', 'checkoutModal', 'receiptViewerModal', 'languageModal', 'themeModal', 'confirmationModal']
+            .find((id) => !document.getElementById(id)?.classList.contains('hidden'));
+          const activeTabPanel = document.querySelector('.tab-panel:not(.hidden)');
+          const onSubView = Boolean(openModalId) || (activeTabPanel && activeTabPanel.id !== 'tab-home');
+          if (onSubView) {
+            tg.BackButton.show();
+          } else {
+            tg.BackButton.hide();
+          }
+        }
+        if (tg.MainButton) {
+          const onHomeTab = !document.getElementById('tab-home')?.classList.contains('hidden');
+          const hasConfiguredCar = Boolean(getActiveCar()?.title && getActiveCar().title.trim());
+          if (onHomeTab && hasConfiguredCar) {
+            const total = ((Number(getActiveCar().price) || 0) * (Number(state.ticketQty) || 1)).toLocaleString();
+            tg.MainButton.setText(`${translations[state.lang].buyTicket} (${state.ticketQty}) • ${total} Birr`);
+            tg.MainButton.setParams({
+              color: state.theme?.secondary || '#16A34A',
+              text_color: '#FFFFFF',
+              is_active: true,
+              is_visible: true
+            });
+            tg.MainButton.show();
+          } else {
+            tg.MainButton.hide();
+          }
+        }
+      } catch (err) {
+        console.warn('Telegram chrome sync warning:', err);
+      }
+    }
+
+    if (tg) {
+      if (tg.BackButton) {
+        tg.BackButton.onClick(() => {
+          triggerHaptic('light');
+          const openModalId = ['receiptViewerModal', 'checkoutModal', 'numbersModal', 'languageModal', 'themeModal', 'confirmationModal']
+            .find((id) => !document.getElementById(id)?.classList.contains('hidden'));
+          if (openModalId) {
+            closeModal(openModalId);
+            return;
+          }
+          switchTab('home');
+        });
+      }
+      if (tg.MainButton) {
+        tg.MainButton.onClick(() => {
+          triggerHaptic('medium');
+          openCheckoutModal();
+        });
+      }
+      if (typeof tg.onEvent === 'function') {
+        tg.onEvent('themeChanged', () => {
+          if (tg.themeParams && tg.themeParams.bg_color && state.theme?.preset === 'telegramAuto') {
+            applyThemeConfig({
+              preset: 'telegramAuto',
+              accent: tg.themeParams.button_color || '#F5B915',
+              secondary: '#16A34A',
+              obsidian: tg.themeParams.bg_color || '#0F110E',
+              charcoal: tg.themeParams.secondary_bg_color || '#181B16',
+              surface: '#1E221B',
+              surfaceAlt: '#252A21',
+              borderDark: '#2D3328'
+            }, true);
+          }
+          syncTelegramChrome();
+        });
+      }
+    }
+
+    const STORAGE_KEY = 'booniko_uqub_state_v4';
+    const GRID_PAGE_SIZE = 160;
+    const MAX_PAYMENT_ACCOUNTS = 4;
+    const THEME_PRESETS = {
+      goldObsidian: {
+        accent: '#F5B915',
+        secondary: '#16A34A',
+        obsidian: '#0F110E',
+        charcoal: '#181B16',
+        surface: '#1E221B',
+        surfaceAlt: '#252A21',
+        borderDark: '#2D3328'
+      },
+      royalCyan: {
+        accent: '#38BDF8',
+        secondary: '#2563EB',
+        obsidian: '#0B1120',
+        charcoal: '#111827',
+        surface: '#1E293B',
+        surfaceAlt: '#273549',
+        borderDark: '#334155'
+      },
+      crimsonFlame: {
+        accent: '#FBBF24',
+        secondary: '#DC2626',
+        obsidian: '#140C0C',
+        charcoal: '#1E1212',
+        surface: '#2A1818',
+        surfaceAlt: '#361E1E',
+        borderDark: '#472626'
+      },
+      violetNeon: {
+        accent: '#C084FC',
+        secondary: '#7C3AED',
+        obsidian: '#110D1D',
+        charcoal: '#19142B',
+        surface: '#231C3B',
+        surfaceAlt: '#2E244D',
+        borderDark: '#3E3266'
+      }
+    };
+
+    const translations = {
+      om: {
+        badge: 'Afaan Oromoo',
+        topPoolHeading: 'Kuusa Lakkoofsaa Konkolaataa',
+        browsePoolBtn: 'Ilaali',
+        emptySlotDesc: "Maqaa konkolaataa, suuraa, gatii tikeetii fi baay'ina lakkoofsaa (1–4,000) galchuuf Admin bani.",
+        setupCarAdminBtn: 'Konkolaataa Dabali / Gulaali (Admin)',
+        editBtn: 'Gulaali',
+        timeRemaining: 'Yeroo Hafe',
+        days: 'Guyyaa',
+        hours: "Sa'aatii",
+        mins: 'Daqiiqaa',
+        secs: 'Sekondii',
+        soldLabel: 'Gurgurame',
+        remainingTickets: 'tikeetii hafan',
+        poolSpanLabel: 'Kuusa',
+        ticketPriceLabel: 'Gatii Tikeetii',
+        selectedNumbersLabel: 'Lakkoofsa Filatame:',
+        totalAmountLabel: 'Waliigala Gatii:',
+        chooseLuckyNumbers: 'Lakkoofsa Carraa Filadhu',
+        quickPick: 'Filannoo Ariifataa',
+        buyTicket: 'Tikeetii Biti',
+        navHome: 'Mana',
+        navTickets: 'Tikeetota',
+        navWinners: "Mo'attoota",
+        ticketsHeading: 'Tikeetota Koo',
+        ticketsSubheading: 'Haala tikeetota carraa keessanii lakkoofsa bilbilaatiin hordofaa',
+        searchBtn: 'Barbaadi',
+        winnersHeading: "Mo'attoota Carraa",
+        winnersSubheading: "Bu'aa carraa fi mo'attoota galmaa'an",
+        adminPinTitle: 'PIN Admin Galchi',
+        adminPinDesc: "Konkolaataa 3, kuusa lakkoofsaa, kaffaltii fi bittoota to'achuuf PIN galchi",
+        unlockBtn: 'Bani (Unlock)',
+        adminPanelHeading: "To'annoo Admin",
+        lockBtn: 'Cufi',
+        adminSecCars: 'Konkolaataa 3',
+        adminSecAccounts: 'Akkaawuntii',
+        adminSecBuyers: 'Bittoota',
+        adminSecWinners: "Mo'attoota",
+        adminSecSecurity: 'PIN & Update',
+        editCarTitle: 'Konkolaataa 3 Yeroo Tokkotti Galchi',
+        editCarSub: "Konkolaataa sadanuu yeroo tokkotti galchi; kuusni lakkoofsaa (1–4,000) galchuuf qophaa'eera",
+        poolAdminTitle: 'Kuusa Lakkoofsotaa Konkolaataa (1–4,000)',
+        minNumLabel: 'Jalqaba (Min)',
+        maxNumLabel: 'Dhuma (Max ≤ 4000)',
+        splitEvenlyBtn: '1–4,000 Guuti',
+        saveCarBtn: "Konkolaataa 3n Olkaa'i",
+        manageAccountsTitle: 'Maqaa fi Lakkoofsa Akkaawuntii Kaffaltii',
+        manageAccountsSub: 'Akkaawuntii kaffaltii akka barbaaddetti dabali, gulaali, ykn haqi',
+        addAccountHeading: '+ Akkaawuntii Haaraa Dabali',
+        addAccountBtn: 'Akkaawuntii Dabali',
+        buyersIdentityTitle: 'Eenyummaa Bittootaa & Kaffaltii',
+        buyersIdentitySub: "Maqaa, bilbila, suuraa kaffaltii fi tikeetii nama bituu to'adhu",
+        manageWinnersTitle: "Mo'attoota Carraa Galchi / Haqi",
+        manageWinnersSub: "Maqaa mo'ataa, lakkoofsa tikeetii fi konkolaataa galchi",
+        addWinnerBtn: "Mo'ataa Dabali",
+        changePinTitle: 'PIN Admin Jijjiiri',
+        savePinBtn: "PIN Haaraa Olkaa'i",
+        futureUpdateTitle: 'Update Fuulduraa & Backup',
+        futureUpdateSub: 'Beeksisa update maxxansi ykn deetaa JSON kuusaa / deebisi',
+        publishUpdateBtn: 'Beeksisa Update Maxxansi',
+        devRightsAdminTitle: '🧑‍💻 Odeeffannoo Hojjataa & Mirga Booniko',
+        devRightsAdminSub: 'Maqaa nama app hojjate, teessoo, email, bilbila fi mirga fayyadamaa Boonikoo gulaali',
+        saveDevRightsBtn: "Odeeffannoo & Mirga Olkaa'i",
+        devCreditHeading: '🧑‍💻 Hojjataa App & Mirga Abbummaa',
+        pickCountHint: 'Lakkoofsa filadhu',
+        selectedStatusShort: 'filatame',
+        legendSelected: 'Filatame',
+        legendHeld: 'Qabame',
+        legendSold: 'Adeemsarra / Gurgurame',
+        legendAvailable: 'Hin Filatamin',
+        showAllNumbersBtn: 'Hunda Mul’isi',
+        prevRangeBtn: 'Dura',
+        nextRangeBtn: 'Itti Aanuu',
+        confirmNumbersBtn: 'Xumuri',
+        step3Of3: 'Sadarkaa 3ffaa keessaa 3ffaa',
+        checkoutTitle: 'Kaffaltii & Mirkaneessa Tikeetii',
+        selectedCarLabel: 'Konkolaataa:',
+        receivingAccountsLabel: 'Akkaawuntii Kaffaltii Ittiin Ergan',
+        buyerNameLabel: 'Maqaa Guutuu Keessan',
+        buyerPhoneLabel: 'Lakkoofsa Bilbilaa',
+        receiptUploadLabel: '📸 Suuraa Kaffaltii (Receipt Screenshot) *',
+        chooseReceiptBtn: 'Suuraa Kaffaltii Filadhu (Gallery / File)',
+        removeReceiptBtn: 'Haqi',
+        txRefLabel: 'Lakkoofsa Raga Kaffaltii (Optional)',
+        submitOrderBtn: 'Ajaja Tikeetii Ergi',
+        closeBtn: 'Cufi',
+        themeModalTitle: 'Halluu Appii Jijjiiri',
+        themeModalSub: 'Bifa filadhu ykn halluu mataa keetii qabsiisi',
+        customColorsLabel: 'Halluu Mataa Keetii (Custom)',
+        purchaseSubmittedTitle: 'Bittaan Ergameera!',
+        statusLabel: 'Haala:',
+        doneBtn: 'Xumuri'
+      },
+      am: {
+        badge: 'Amharic',
+        topPoolHeading: 'የመኪኖች የቁጥር ክልል',
+        browsePoolBtn: 'ይመልከቱ',
+        emptySlotDesc: 'የመኪና ስም፣ ፎቶ፣ የቲኬት ዋጋ እና የቁጥር ክልል (1–4,000) ለማስገባት Admin ይክፈቱ።',
+        setupCarAdminBtn: 'መኪና ያስገቡ / ያስተካክሉ (Admin)',
+        editBtn: 'አስተካክል',
+        timeRemaining: 'የቀረ ጊዜ',
+        days: 'ቀናት',
+        hours: 'ሰዓት',
+        mins: 'ደቂቃ',
+        secs: 'ሰከንድ',
+        soldLabel: 'የተሸጡ',
+        remainingTickets: 'የቀሩ ቲኬቶች',
+        poolSpanLabel: 'ክልል',
+        ticketPriceLabel: 'የቲኬት ዋጋ',
+        selectedNumbersLabel: 'የተመረጠ ቁጥር:',
+        totalAmountLabel: 'ጠቅላላ ዋጋ:',
+        chooseLuckyNumbers: 'የዕድል ቁጥሮችን ይምረጡ',
+        quickPick: 'ፈጣን ምርጫ',
+        buyTicket: 'ቲኬት ይግዙ',
+        navHome: 'መነሻ',
+        navTickets: 'ቲኬቶች',
+        navWinners: 'አሸናፊዎች',
+        ticketsHeading: 'ቲኬቶቼ',
+        ticketsSubheading: 'በስልክ ቁጥርዎ የቲኬት ሁኔታን ይከታተሉ',
+        searchBtn: 'ፈልግ',
+        winnersHeading: 'አሸናፊዎች',
+        winnersSubheading: 'የተመዘገቡ አሸናፊዎች እና ውጤቶች',
+        adminPinTitle: 'የAdmin PIN ያስገቡ',
+        adminPinDesc: '3 መኪኖች፣ የቁጥር ክልል፣ ክፍያ እና ገዢዎችን ለመቆጣጠር PIN ያስገቡ',
+        unlockBtn: 'ክፈት (Unlock)',
+        adminPanelHeading: 'የAdmin ቁጥጥር',
+        lockBtn: 'ቆልፍ',
+        adminSecCars: '3 መኪኖች',
+        adminSecAccounts: 'አካውንቶች',
+        adminSecBuyers: 'ገዢዎች',
+        adminSecWinners: 'አሸናፊዎች',
+        adminSecSecurity: 'PIN & Update',
+        editCarTitle: '3 መኪኖችን በአንድ ጊዜ ያስገቡ',
+        editCarSub: 'ሶስቱንም መኪኖች በአንድ ጊዜ ያስገቡ፤ የቁጥር ክልል (1–4,000) ዝግጁ ነው',
+        poolAdminTitle: 'የመኪኖች የቁጥር ክልል (1–4,000)',
+        minNumLabel: 'መነሻ (Min)',
+        maxNumLabel: 'መድረሻ (Max ≤ 4000)',
+        splitEvenlyBtn: '1–4,000 ሙላ',
+        saveCarBtn: '3ቱን መኪኖች አስቀምጥ',
+        manageAccountsTitle: 'የመክፈያ አካውንት ስም እና ቁጥር',
+        manageAccountsSub: 'የመክፈያ አካውንቶችን ያክሉ፣ ያስተካክሉ ወይም ያስወግዱ',
+        addAccountHeading: '+ አዲስ አካውንት ያክሉ',
+        addAccountBtn: 'አካውንት አክል',
+        buyersIdentityTitle: 'የገዢዎች ማንነት እና ክፍያ',
+        buyersIdentitySub: 'የገዢ ስም፣ ስልክ፣ የክፍያ ደረሰኝ ፎቶ እና ቲኬት ይቆጣጠሩ',
+        manageWinnersTitle: 'የዕድል አሸናፊዎችን ያስገቡ / ይሰርዙ',
+        manageWinnersSub: 'የአሸናፊ ስም፣ የቲኬት ቁጥር እና መኪና ያስገቡ',
+        addWinnerBtn: 'አሸናፊ ጨምር',
+        changePinTitle: 'የAdmin PIN ቀይር',
+        savePinBtn: 'አዲስ PIN አስቀምጥ',
+        futureUpdateTitle: 'የወደፊት Update & Backup',
+        futureUpdateSub: 'የUpdate ማሳወቂያ ያትሙ ወይም JSON ያስቀምጡ / ይመልሱ',
+        publishUpdateBtn: 'የUpdate ማሳወቂያ አትም',
+        devRightsAdminTitle: '🧑‍💻 የApp አዘጋጅ መረጃ እና የBooniko መብት',
+        devRightsAdminSub: 'የአዘጋጁን ስም፣ አድራሻ፣ ኢሜይል፣ ስልክ እና የBooniko ሙሉ የመጠቀም መብት ያስተካክሉ',
+        saveDevRightsBtn: 'መረጃ እና መብት አስቀምጥ',
+        devCreditHeading: '🧑‍💻 የApp አዘጋጅ እና ሙሉ የመጠቀም መብት',
+        pickCountHint: 'ቁጥር ይምረጡ',
+        selectedStatusShort: 'ተመርጧል',
+        legendSelected: 'ተመርጧል',
+        legendHeld: 'ተይዟል',
+        legendSold: 'በሂደት / የተሸጠ',
+        legendAvailable: 'ያልተመረጠ',
+        showAllNumbersBtn: 'ሁሉንም አሳይ',
+        prevRangeBtn: 'ቀዳሚ',
+        nextRangeBtn: 'ቀጣይ',
+        confirmNumbersBtn: 'ጨርስ',
+        step3Of3: 'ደረጃ 3 ከ 3',
+        checkoutTitle: 'ክፍያ እና የቲኬት ማረጋገጫ',
+        selectedCarLabel: 'መኪና:',
+        receivingAccountsLabel: 'ክፍያ የሚላክባቸው አካውንቶች',
+        buyerNameLabel: 'ሙሉ ስም',
+        buyerPhoneLabel: 'ስልክ ቁጥር',
+        receiptUploadLabel: '📸 የክፍያ ደረሰኝ ፎቶ (Receipt Screenshot) *',
+        chooseReceiptBtn: 'የክፍያ ፎቶ ይምረጡ (Gallery / File)',
+        removeReceiptBtn: 'አስወግድ',
+        txRefLabel: 'የክፍያ ማጣቀሻ ቁጥር (Optional)',
+        submitOrderBtn: 'የቲኬት ትዕዛዝ ላክ',
+        closeBtn: 'ዝጋ',
+        themeModalTitle: 'የApp ቀለም ይቀይሩ',
+        themeModalSub: 'ዝግጁ ቀለም ይምረጡ ወይም የራስዎን ያስገቡ',
+        customColorsLabel: 'የራስዎ ቀለሞች (Custom)',
+        purchaseSubmittedTitle: 'ግዢ ተልኳል!',
+        statusLabel: 'ሁኔታ:',
+        doneBtn: 'ጨርስ'
+      },
+      en: {
+        badge: 'English',
+        topPoolHeading: 'Car Ticket Number Pool',
+        browsePoolBtn: 'Browse',
+        emptySlotDesc: 'Open Admin to enter the car name, photo, ticket price, and number range (1–4,000).',
+        setupCarAdminBtn: 'Add / Edit Car (Admin)',
+        editBtn: 'Edit',
+        timeRemaining: 'Time Remaining',
+        days: 'Days',
+        hours: 'Hours',
+        mins: 'Minutes',
+        secs: 'Seconds',
+        soldLabel: 'Sold',
+        remainingTickets: 'tickets remaining',
+        poolSpanLabel: 'Pool',
+        ticketPriceLabel: 'Ticket Price',
+        selectedNumbersLabel: 'Selected Numbers:',
+        totalAmountLabel: 'Total Amount:',
+        chooseLuckyNumbers: 'Choose Lucky Numbers',
+        quickPick: 'Quick Pick',
+        buyTicket: 'Buy Ticket',
+        navHome: 'Home',
+        navTickets: 'Tickets',
+        navWinners: 'Winners',
+        ticketsHeading: 'My Tickets',
+        ticketsSubheading: 'Track your lottery ticket status by phone number',
+        searchBtn: 'Search',
+        winnersHeading: 'Draw Winners',
+        winnersSubheading: 'Recorded draw winners and results',
+        adminPinTitle: 'Enter Admin PIN',
+        adminPinDesc: 'Enter your PIN to manage 3 cars, number pools, payments, and buyers',
+        unlockBtn: 'Unlock',
+        adminPanelHeading: 'Admin Controls',
+        lockBtn: 'Lock',
+        adminSecCars: '3 Cars',
+        adminSecAccounts: 'Accounts',
+        adminSecBuyers: 'Buyers',
+        adminSecWinners: 'Winners',
+        adminSecSecurity: 'PIN & Update',
+        editCarTitle: 'Add All 3 Cars Together',
+        editCarSub: 'Configure all 3 cars at once with 1–4,000 ticket pools',
+        poolAdminTitle: 'Car Number Pool (1–4,000)',
+        minNumLabel: 'Start (Min)',
+        maxNumLabel: 'End (Max ≤ 4000)',
+        splitEvenlyBtn: 'Set 1–4,000',
+        saveCarBtn: 'Save All 3 Cars',
+        manageAccountsTitle: 'Payment Account Names & Numbers',
+        manageAccountsSub: 'Add, edit, toggle, or remove receiving payment accounts',
+        addAccountHeading: '+ Add New Account',
+        addAccountBtn: 'Add Account',
+        buyersIdentityTitle: 'Buyer Identity & Payments',
+        buyersIdentitySub: 'Monitor buyer names, phones, payment receipts, and tickets',
+        manageWinnersTitle: 'Add / Remove Draw Winners',
+        manageWinnersSub: 'Record winner name, winning ticket number, and car',
+        addWinnerBtn: 'Add Winner',
+        changePinTitle: 'Change Admin PIN',
+        savePinBtn: 'Save New PIN',
+        futureUpdateTitle: 'Future Update & Backup',
+        futureUpdateSub: 'Publish an update notice or backup / restore JSON state',
+        publishUpdateBtn: 'Publish Update Notice',
+        devRightsAdminTitle: '🧑‍💻 Developer Info & Booniko Rights',
+        devRightsAdminSub: 'Edit app creator name, address, email, phone, and full usage rights for Booniko',
+        saveDevRightsBtn: 'Save Developer & Rights Info',
+        devCreditHeading: '🧑‍💻 App Developer & Full Usage Rights',
+        pickCountHint: 'Select numbers',
+        selectedStatusShort: 'selected',
+        legendSelected: 'Selected',
+        legendHeld: 'Held',
+        legendSold: 'In Progress / Sold',
+        legendAvailable: 'Available',
+        showAllNumbersBtn: 'Show All',
+        prevRangeBtn: 'Prev',
+        nextRangeBtn: 'Next',
+        confirmNumbersBtn: 'Done',
+        step3Of3: 'Step 3 of 3',
+        checkoutTitle: 'Payment & Ticket Confirmation',
+        selectedCarLabel: 'Car:',
+        receivingAccountsLabel: 'Receiving Payment Accounts',
+        buyerNameLabel: 'Full Name',
+        buyerPhoneLabel: 'Phone Number',
+        receiptUploadLabel: '📸 Payment Receipt Screenshot *',
+        chooseReceiptBtn: 'Choose Receipt Photo (Gallery / File)',
+        removeReceiptBtn: 'Remove',
+        txRefLabel: 'Transaction Reference (Optional)',
+        submitOrderBtn: 'Submit Ticket Order',
+        closeBtn: 'Close',
+        themeModalTitle: 'App Color & Theme',
+        themeModalSub: 'Pick a preset or customize your own app colors',
+        customColorsLabel: 'Custom Colors',
+        purchaseSubmittedTitle: 'Purchase Submitted!',
+        statusLabel: 'Status:',
+        doneBtn: 'Done'
+      }
+    };
+
+    const defaultCars = [
+      { id: 'car-1', slotNum: 1, title: '', subtitle: '', price: 0, emoji: '🚙', image: '', minPool: 1, maxPool: 4000, countdownHours: 72, endTimestamp: Date.now() + 72 * 3600 * 1000, soldCount: 0, selectedNumbers: [], soldNumbers: [] },
+      { id: 'car-2', slotNum: 2, title: '', subtitle: '', price: 0, emoji: '🚘', image: '', minPool: 1, maxPool: 4000, countdownHours: 72, endTimestamp: Date.now() + 72 * 3600 * 1000, soldCount: 0, selectedNumbers: [], soldNumbers: [] },
+      { id: 'car-3', slotNum: 3, title: '', subtitle: '', price: 0, emoji: '🚗', image: '', minPool: 1, maxPool: 4000, countdownHours: 72, endTimestamp: Date.now() + 72 * 3600 * 1000, soldCount: 0, selectedNumbers: [], soldNumbers: [] }
+    ];
+
+    let gridPageStart = 1;
+    let activeNumberFilter = 'all';
+    let selectedCheckoutAccountId = '';
+    const pendingCarImages = { 'car-1': '', 'car-2': '', 'car-3': '' };
+    let pendingReceiptDataUrl = '';
+    let pendingReceiptName = '';
+
+    function sanitizeCarPools(carsList) {
+      carsList.forEach((car) => {
+        const minBound = Math.max(1, Math.min(3999, Number(car.minPool) || 1));
+        const maxBound = Math.min(4000, Math.max(minBound, Number(car.maxPool) || 4000));
+        car.minPool = minBound;
+        car.maxPool = maxBound;
+        car.selectedNumbers = (car.selectedNumbers || []).filter((n) => n >= car.minPool && n <= car.maxPool);
+        car.soldNumbers = (car.soldNumbers || []).filter((n) => n >= car.minPool && n <= car.maxPool);
+      });
+      return carsList;
+    }
+
+    function loadInitialState() {
+      const fallback = {
+        lang: 'om',
+        adminPin: '1234',
+        adminUnlocked: false,
+        autoVerify: false,
+        activeCarId: 'car-1',
+        ticketQty: 1,
+        activeFilterPhone: '',
+        updateNotice: '',
+        botConfig: {
+          username: 'BoonikoUqubBot',
+          shortName: 'app',
+          webAppUrl: ''
+        },
+        developerInfo: {
+          name: 'App Developer (Maqaa Hojjataa)',
+          address: 'Alem Gena / Finfinnee, Ethiopia',
+          email: 'developer@boonikouqub.com',
+          phone: '+251 900 000 000',
+          rightsStatement: 'App kun guutummaatti Boonikoo (Booniko Uqub) akka itti fayyadamuuf mirgi guutuun kennameeraaf. Mirgi abbummaa fi bulchiinsa appii kanaa seeraan Boonikoo biratti eegamaadha.'
+        },
+        theme: { preset: 'goldObsidian', ...THEME_PRESETS.goldObsidian },
+        cars: structuredClone(defaultCars),
+        paymentAccounts: [],
+        tickets: [],
+        winners: []
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+
+        const mergedCars = [0, 1, 2].map((idx) => {
+          const def = defaultCars[idx];
+          const saved = Array.isArray(parsed.cars) ? parsed.cars[idx] : null;
+          if (!saved) return structuredClone(def);
+          return {
+            ...def,
+            ...saved,
+            id: def.id,
+            slotNum: idx + 1,
+            endTimestamp: Number(saved.endTimestamp) || (Date.now() + (Number(saved.countdownHours) || 72) * 3600 * 1000),
+            soldCount: Number(saved.soldCount) || 0,
+            selectedNumbers: Array.isArray(saved.selectedNumbers) ? saved.selectedNumbers : [],
+            soldNumbers: Array.isArray(saved.soldNumbers) ? saved.soldNumbers : []
+          };
+        });
+
+        sanitizeCarPools(mergedCars);
+
+        return {
+          ...fallback,
+          ...parsed,
+          botConfig: { ...fallback.botConfig, ...(parsed.botConfig || {}) },
+          developerInfo: { ...fallback.developerInfo, ...(parsed.developerInfo || {}) },
+          theme: { ...fallback.theme, ...(parsed.theme || {}) },
+          cars: mergedCars,
+          paymentAccounts: Array.isArray(parsed.paymentAccounts) ? parsed.paymentAccounts.slice(0, MAX_PAYMENT_ACCOUNTS) : [],
+          tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
+          winners: Array.isArray(parsed.winners) ? parsed.winners : []
+        };
+      } catch (err) {
+        console.warn('Error loading saved state:', err);
+        return fallback;
+      }
+    }
+
+    const state = loadInitialState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Error saving state:', err);
+        showBanner('Storage full — suuraa xiqqaa fayyadami.', 'error');
+      }
+    }
+
+    function showBanner(message, type = 'success') {
+      const banner = document.getElementById('statusBanner');
+      const inner = document.getElementById('statusBannerInner');
+      if (!banner || !inner) return;
+      inner.className = type === 'error'
+        ? 'rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl border backdrop-blur-md text-center bg-red-950/95 border-red-700 text-red-100'
+        : 'rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl border backdrop-blur-md text-center bg-app-surface/95 border-app-accent/60 text-app-accent';
+      inner.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__bannerTimer);
+      window.__bannerTimer = setTimeout(() => banner.classList.add('hidden'), 2800);
+    }
+
+    // ==================== SECTION 4: RENDERING & UI ====================
+    function getActiveCar() {
+      return state.cars.find((c) => c.id === state.activeCarId) || state.cars[0];
+    }
+
+    function getSlotPlaceholderName(slotNum) {
+      if (state.lang === 'am') return `መኪና #${slotNum}`;
+      if (state.lang === 'en') return `Car #${slotNum}`;
+      return `Konkolaataa #${slotNum}`;
+    }
+
+    function updateTopPoolStrip(activeCar) {
+      const minP = Math.max(1, Number(activeCar.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(activeCar.maxPool) || 4000));
+      const topBadge = document.getElementById('topPoolBadge');
+      const topRangesText = document.getElementById('topPoolCarRangesText');
+
+      if (topBadge) {
+        topBadge.textContent = `${activeCar.title ? `#${activeCar.slotNum}: ` : ''}${minP.toLocaleString()}–${maxP.toLocaleString()}`;
+      }
+      if (topRangesText) {
+        const parts = state.cars.map((c, idx) => {
+          const cMin = Number(c.minPool) || 1;
+          const cMax = Number(c.maxPool) || 4000;
+          const shortTitle = c.title && c.title.trim() ? c.title.trim().split(' ')[0] : `#${idx + 1}`;
+          return `${shortTitle}: ${cMin.toLocaleString()}–${cMax.toLocaleString()}`;
+        });
+        topRangesText.textContent = parts.join(' • ');
+      }
+    }
+
+    function renderCarSwitcher() {
+      const grid = document.getElementById('carSwitcherGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      state.cars.forEach((car) => {
+        const isSelected = car.id === state.activeCarId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectActiveCar(car.id);
+        const displayTitle = car.title && car.title.trim() ? car.title.trim() : getSlotPlaceholderName(car.slotNum);
+
+        btn.className = isSelected
+          ? 'p-2.5 rounded-2xl bg-app-accent text-black font-extrabold text-left shadow-md cursor-pointer transition'
+          : 'p-2.5 rounded-2xl bg-app-charcoal hover:bg-app-surface border border-app-dark text-app-primary font-bold text-left cursor-pointer transition';
+
+        btn.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] font-black opacity-80 tabular-nums">
+            <span>#${car.slotNum}</span>
+            <span>${car.minPool}–${car.maxPool}</span>
+          </div>
+          <div class="text-xs font-extrabold truncate mt-0.5">${displayTitle}</div>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderHomeUI() {
+      renderCarSwitcher();
+      const car = getActiveCar();
+      updateTopPoolStrip(car);
+
+      const hasTitle = Boolean(car.title && car.title.trim());
+      const emptyCard = document.getElementById('emptyCarStateCard');
+      const activeCard = document.getElementById('activeCarDrawCard');
+
+      if (!hasTitle) {
+        emptyCard.classList.remove('hidden');
+        activeCard.classList.add('hidden');
+        document.getElementById('emptySlotHeading').textContent =
+          state.lang === 'am' ? `መኪና #${car.slotNum} ገና አልተሞላም`
+            : state.lang === 'en' ? `Car Slot #${car.slotNum} Not Configured Yet`
+              : `Konkolaataa #${car.slotNum} Hin Qophoofne`;
+        return;
+      }
+
+      emptyCard.classList.add('hidden');
+      activeCard.classList.remove('hidden');
+
+      const minP = Math.max(1, Number(car.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(car.maxPool) || 4000));
+      const poolSpan = maxP - minP + 1;
+
+      document.getElementById('carSlotBadge').textContent = `#${car.slotNum}`;
+      document.getElementById('carPoolRangeBadge').textContent = `${minP.toLocaleString()}–${maxP.toLocaleString()}`;
+      document.getElementById('carTitleText').textContent = car.title.trim();
+      document.getElementById('carSubtitleText').textContent = car.subtitle && car.subtitle.trim() ? car.subtitle.trim() : '';
+
+      const heroImg = document.getElementById('carHeroImage');
+      const heroFallback = document.getElementById('carEmojiFallback');
+      const heroEmoji = document.getElementById('carHeroEmoji');
+      if (heroEmoji) heroEmoji.textContent = car.emoji || '🚙';
+
+      if (car.image && car.image.trim()) {
+        heroImg.src = car.image.trim();
+        heroImg.alt = car.title.trim();
+        heroImg.classList.remove('hidden');
+        heroFallback.classList.add('hidden');
+        heroImg.onerror = () => {
+          heroImg.classList.add('hidden');
+          heroFallback.classList.remove('hidden');
+        };
+      } else {
+        heroImg.src = '';
+        heroImg.classList.add('hidden');
+        heroFallback.classList.remove('hidden');
+      }
+
+      const soldCount = Math.max(0, Math.min(poolSpan, Number(car.soldCount) || 0));
+      const remaining = Math.max(0, poolSpan - soldCount);
+      const fillPercent = poolSpan > 0 ? Math.min(100, Math.round((soldCount / poolSpan) * 100)) : 0;
+
+      document.getElementById('soldCountText').textContent = soldCount.toLocaleString();
+      document.getElementById('fillPercentText').textContent = `${fillPercent}%`;
+      document.getElementById('progressBarFill').style.width = `${fillPercent}%`;
+      document.getElementById('remainingCountText').textContent = remaining.toLocaleString();
+      document.getElementById('poolRangeSummary').textContent = `${minP.toLocaleString()}–${maxP.toLocaleString()}`;
+
+      const qty = Math.max(1, Number(state.ticketQty) || 1);
+      const unitPrice = Math.max(0, Number(car.price) || 0);
+      document.getElementById('unitPriceText').textContent = `${unitPrice.toLocaleString()} Birr`;
+      document.getElementById('ticketQtyText').textContent = qty;
+      document.getElementById('pickBtnBadge').textContent = qty;
+      document.getElementById('buyBtnQtyBadge').textContent = qty;
+      document.getElementById('totalAmountText').textContent = `${(unitPrice * qty).toLocaleString()} Birr`;
+      syncTelegramChrome();
+
+      const pillsContainer = document.getElementById('selectedNumbersPills');
+      pillsContainer.innerHTML = '';
+      const selected = car.selectedNumbers || [];
+      if (selected.length === 0) {
+        const hint = document.createElement('span');
+        hint.className = 'text-[11px] text-app-muted italic';
+        hint.textContent = translations[state.lang].pickCountHint;
+        pillsContainer.appendChild(hint);
+      } else {
+        selected.slice(0, 6).forEach((num) => {
+          const pill = document.createElement('span');
+          pill.className = 'px-2 py-0.5 rounded-lg bg-app-accent/20 border border-app-accent/40 text-app-accent text-[11px] font-black tabular-nums';
+          pill.textContent = `#${num}`;
+          pillsContainer.appendChild(pill);
+        });
+        if (selected.length > 6) {
+          const extra = document.createElement('span');
+          extra.className = 'px-1.5 py-0.5 rounded-lg bg-app-surface text-app-muted text-[10px] font-bold tabular-nums';
+          extra.textContent = `+${selected.length - 6}`;
+          pillsContainer.appendChild(extra);
+        }
+      }
+
+      tickCountdown();
+    }
+
+    function tickCountdown() {
+      const car = getActiveCar();
+      const targetTs = Number(car.endTimestamp) || (Date.now() + 72 * 3600 * 1000);
+      const diffMs = Math.max(0, targetTs - Date.now());
+      const totalSecs = Math.floor(diffMs / 1000);
+
+      document.getElementById('cdDays').textContent = String(Math.floor(totalSecs / 86400)).padStart(2, '0');
+      document.getElementById('cdHours').textContent = String(Math.floor((totalSecs % 86400) / 3600)).padStart(2, '0');
+      document.getElementById('cdMins').textContent = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+      document.getElementById('cdSecs').textContent = String(totalSecs % 60).padStart(2, '0');
+    }
+
+    function getCarNumberSets(car) {
+      const inProgressSet = new Set([
+        ...(car.soldNumbers || []),
+        ...state.tickets.filter((t) => t.carId === car.id && t.status === 'active').flatMap((t) => t.numbers || [])
+      ]);
+      const heldSet = new Set(
+        state.tickets.filter((t) => t.carId === car.id && t.status === 'pending').flatMap((t) => t.numbers || [])
+      );
+      const selectedSet = new Set(
+        (car.selectedNumbers || []).filter((n) => !inProgressSet.has(n) && !heldSet.has(n))
+      );
+      return { inProgressSet, heldSet, selectedSet };
+    }
+
+    function updatePoolStatusSummary(minP, maxP, sets) {
+      let selectedTotal = 0, heldTotal = 0, inProgressTotal = 0, availableTotal = 0;
+      for (let n = minP; n <= maxP; n++) {
+        if (sets.inProgressSet.has(n)) inProgressTotal++;
+        else if (sets.heldSet.has(n)) heldTotal++;
+        else if (sets.selectedSet.has(n)) selectedTotal++;
+        else availableTotal++;
+      }
+
+      document.getElementById('count-selected').textContent = selectedTotal.toLocaleString();
+      document.getElementById('count-held').textContent = heldTotal.toLocaleString();
+      document.getElementById('count-inprogress').textContent = inProgressTotal.toLocaleString();
+      document.getElementById('count-available').textContent = availableTotal.toLocaleString();
+
+      const filterBar = document.getElementById('statusFilterBar');
+      const filterText = document.getElementById('statusFilterText');
+      if (activeNumberFilter === 'all') {
+        filterBar.classList.add('hidden');
+      } else {
+        filterBar.classList.remove('hidden');
+        const labelMap = {
+          selected: `${translations[state.lang].legendSelected} (${selectedTotal.toLocaleString()})`,
+          held: `${translations[state.lang].legendHeld} (${heldTotal.toLocaleString()})`,
+          inprogress: `${translations[state.lang].legendSold} (${inProgressTotal.toLocaleString()})`,
+          available: `${translations[state.lang].legendAvailable} (${availableTotal.toLocaleString()})`
+        };
+        filterText.textContent = `Filter: ${labelMap[activeNumberFilter] || activeNumberFilter}`;
+      }
+
+      ['selected', 'held', 'inprogress', 'available'].forEach((key) => {
+        const btn = document.getElementById(`filterBtn-${key}`);
+        if (!btn) return;
+        const isFocused = activeNumberFilter === key;
+        btn.classList.toggle('ring-2', isFocused);
+        btn.classList.toggle('ring-app-accent', isFocused);
+      });
+    }
+
+    function renderQuickJumpChips(minP, maxP) {
+      const container = document.getElementById('quickJumpChips');
+      if (!container) return;
+      container.innerHTML = '';
+
+      for (let start = minP; start <= maxP; start += GRID_PAGE_SIZE) {
+        const end = Math.min(maxP, start + GRID_PAGE_SIZE - 1);
+        const isCurrent = gridPageStart >= start && gridPageStart <= end;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          gridPageStart = start;
+          renderQuickJumpChips(minP, maxP);
+          renderNumbersGrid();
+        };
+        btn.className = isCurrent
+          ? 'px-2.5 py-1 rounded-lg bg-app-accent text-black font-black text-[11px] tabular-nums shrink-0 cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-app-surface text-app-muted border border-app-dark font-bold text-[11px] tabular-nums shrink-0 cursor-pointer';
+        btn.textContent = `${start}–${end}`;
+        container.appendChild(btn);
+      }
+    }
+
+    function renderNumbersGrid() {
+      const car = getActiveCar();
+      const minP = Math.max(1, Number(car.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(car.maxPool) || 4000));
+      const start = Math.max(minP, Math.min(maxP, gridPageStart));
+      const end = Math.min(maxP, start + GRID_PAGE_SIZE - 1);
+
+      document.getElementById('gridRangeLabel').textContent = `${start.toLocaleString()} – ${end.toLocaleString()}`;
+      document.getElementById('modalPickedCount').textContent = (car.selectedNumbers || []).length;
+      document.getElementById('modalTargetQty').textContent = state.ticketQty;
+      document.getElementById('modalBottomQtyBadge').textContent = state.ticketQty;
+
+      const sets = getCarNumberSets(car);
+      updatePoolStatusSummary(minP, maxP, sets);
+
+      const container = document.getElementById('numbersGridContainer');
+      container.innerHTML = '';
+
+      for (let num = start; num <= end; num++) {
+        const isInProgress = sets.inProgressSet.has(num);
+        const isHeld = !isInProgress && sets.heldSet.has(num);
+        const isSelected = !isInProgress && !isHeld && sets.selectedSet.has(num);
+        const statusKey = isInProgress ? 'inprogress' : isHeld ? 'held' : isSelected ? 'selected' : 'available';
+
+        if (activeNumberFilter !== 'all' && activeNumberFilter !== statusKey) continue;
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.disabled = isInProgress || isHeld;
+
+        if (isInProgress) {
+          cell.className = 'py-1.5 rounded-lg bg-red-950/85 border border-red-700/80 text-red-200 font-bold text-[10px] tabular-nums cursor-not-allowed flex flex-col items-center leading-tight';
+          cell.innerHTML = `<span>${num}</span><span class="text-[8px] opacity-80">🔒</span>`;
+        } else if (isHeld) {
+          cell.className = 'py-1.5 rounded-lg bg-amber-950/80 border border-amber-500/70 text-amber-200 font-bold text-[10px] tabular-nums cursor-not-allowed flex flex-col items-center leading-tight';
+          cell.innerHTML = `<span>${num}</span><span class="text-[8px] opacity-85">⏳</span>`;
+        } else if (isSelected) {
+          cell.className = 'py-1.5 rounded-lg bg-app-secondary border border-emerald-300 text-white font-black text-[10px] tabular-nums cursor-pointer shadow flex flex-col items-center leading-tight';
+          cell.innerHTML = `<span>${num}</span><span class="text-[8px]">✓</span>`;
+          cell.onclick = () => toggleLuckyNumber(num);
+        } else {
+          cell.className = 'py-1.5 rounded-lg bg-app-obsidian hover:bg-app-surface-alt border border-app-dark text-app-primary font-semibold text-[10px] tabular-nums cursor-pointer flex flex-col items-center leading-tight';
+          cell.innerHTML = `<span>${num}</span><span class="text-[8px] text-app-muted">•</span>`;
+          cell.onclick = () => toggleLuckyNumber(num);
+        }
+        container.appendChild(cell);
+      }
+
+      if (container.children.length === 0) {
+        container.innerHTML = `<div class="col-span-8 py-8 text-center text-xs text-app-muted">Kuta kana (${start}–${end}) keessatti lakkoofsi haala filatame kana qabu hin jiru.</div>`;
+      }
+    }
+
+    function renderTicketsTab() {
+      const filterPhone = (state.activeFilterPhone || '').trim();
+      const matching = filterPhone ? state.tickets.filter((t) => t.buyerPhone.includes(filterPhone)) : state.tickets;
+
+      document.getElementById('statActiveCount').textContent = matching.filter((t) => t.status === 'active').length;
+      document.getElementById('statPendingCount').textContent = matching.filter((t) => t.status === 'pending').length;
+      document.getElementById('statTotalCount').textContent = matching.length;
+
+      const listEl = document.getElementById('userTicketsList');
+      listEl.innerHTML = '';
+
+      if (matching.length === 0) {
+        listEl.innerHTML = `<div class="rounded-2xl bg-app-charcoal border border-app-dark p-5 text-center text-xs text-app-muted">Tikeetiin hin argamne.</div>`;
+        return;
+      }
+
+      matching.forEach((t) => {
+        const isActive = t.status === 'active';
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-app-charcoal border border-app-dark p-3.5 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-app-accent tabular-nums">${t.orderId}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+              isActive ? 'bg-app-secondary/20 text-emerald-400 border border-app-secondary/40' : 'bg-app-accent/20 text-app-accent border border-app-accent/40'
+            }">${t.status}</span>
+          </div>
+          <div class="text-sm font-extrabold text-app-primary">${t.carTitle}</div>
+          <div class="flex flex-wrap gap-1">
+            ${(t.numbers || []).map((n) => `<span class="px-2 py-0.5 rounded-lg bg-app-surface border border-app-dark text-xs font-black text-app-accent tabular-nums">#${n}</span>`).join('')}
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-app-muted pt-1 border-t border-app-dark tabular-nums">
+            <span>${t.buyerName} • ${t.buyerPhone}</span>
+            <span class="font-bold text-app-primary">${Number(t.amount || 0).toLocaleString()} Birr</span>
+          </div>
+          ${
+            t.receiptImage
+              ? `<button type="button" onclick="openReceiptViewer('${t.receiptImage}', '${t.orderId} — ${t.buyerName}', '${t.createdAt}')" class="w-full py-1.5 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark text-[11px] font-bold text-app-accent cursor-pointer">
+                  📸 Suuraa Kaffaltii Ilaali
+                </button>`
+              : ''
+          }
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function renderWinnersTab() {
+      const container = document.getElementById('winnersListContainer');
+      container.innerHTML = '';
+      if (!state.winners || state.winners.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl bg-app-charcoal border border-app-dark p-5 text-center text-xs text-app-muted">Mo'ataan ammaaf hin galmaa'in.</div>`;
+        return;
+      }
+      state.winners.forEach((w) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-app-charcoal border border-app-dark p-3.5 space-y-1';
+        card.innerHTML = `
+          <div class="text-sm font-black text-app-accent">🏆 ${w.name}</div>
+          <div class="text-xs font-bold text-app-primary">${w.carTitle || ''} — <span class="text-emerald-400 tabular-nums">#${w.ticketNumber}</span></div>
+          <div class="text-[11px] text-app-muted tabular-nums">${w.phone || ''} • ${w.date || ''}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderUpdateNotice() {
+      const banner = document.getElementById('updateBroadcastBanner');
+      const textEl = document.getElementById('updateBroadcastText');
+      if (state.updateNotice && state.updateNotice.trim()) {
+        textEl.textContent = `📢 ${state.updateNotice.trim()}`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderDeveloperInfo() {
+      const info = state.developerInfo || {};
+      const nameEl = document.getElementById('footerDevName');
+      const addrEl = document.getElementById('footerDevAddress');
+      const emailEl = document.getElementById('footerDevEmail');
+      const phoneEl = document.getElementById('footerDevPhone');
+      const rightsEl = document.getElementById('footerRightsStatement');
+
+      if (nameEl) nameEl.textContent = info.name || 'App Developer';
+      if (addrEl) addrEl.textContent = info.address || 'Ethiopia';
+      if (emailEl) {
+        emailEl.textContent = info.email || 'developer@boonikouqub.com';
+        emailEl.href = `mailto:${info.email || ''}`;
+      }
+      if (phoneEl) {
+        phoneEl.textContent = info.phone || '+251 900 000 000';
+        phoneEl.href = `tel:${(info.phone || '').replace(/\s+/g, '')}`;
+      }
+      if (rightsEl) {
+        rightsEl.textContent = info.rightsStatement || 'App kun guutummaatti Boonikoo akka itti fayyadamuuf mirgi guutuun kennameeraaf.';
+      }
+    }
+
+    function saveDeveloperRightsInfo(event) {
+      event.preventDefault();
+      state.developerInfo = {
+        name: (document.getElementById('devNameInput')?.value || '').trim() || 'App Developer',
+        phone: (document.getElementById('devPhoneInput')?.value || '').trim() || '+251 900 000 000',
+        email: (document.getElementById('devEmailInput')?.value || '').trim() || 'developer@boonikouqub.com',
+        address: (document.getElementById('devAddressInput')?.value || '').trim() || 'Ethiopia',
+        rightsStatement: (document.getElementById('devRightsNoteInput')?.value || '').trim() ||
+          'App kun guutummaatti Boonikoo (Booniko Uqub) akka itti fayyadamuuf mirgi guutuun kennameeraaf.'
+      };
+      saveState();
+      renderDeveloperInfo();
+      showBanner("Odeeffannoon hojjataa fi mirgi Boonikoo olkaa'ameera!");
+    }
+
+    // ==================== SECTION 5: INTERACTIONS & ADMIN ACTIONS ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-nav') === tabName;
+        btn.className = isActive
+          ? 'nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl bg-app-accent text-black font-bold transition cursor-pointer'
+          : 'nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl text-app-muted hover:text-app-primary transition cursor-pointer';
+      });
+      if (tabName === 'tickets') renderTicketsTab();
+      if (tabName === 'profile') renderWinnersTab();
+      if (tabName === 'admin' && state.adminUnlocked) refreshAdminViews();
+      syncTelegramChrome();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove('hidden');
+      syncTelegramChrome();
+    }
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+      syncTelegramChrome();
+    }
+
+    function openThemeModal() { openModal('themeModal'); }
+    function openLanguageModal() {
+      ['om', 'am', 'en'].forEach((code) => {
+        const el = document.getElementById(`langCheck-${code}`);
+        if (el) el.textContent = state.lang === code ? '●' : '○';
+      });
+      openModal('languageModal');
+    }
+
+    function selectLanguage(langCode) {
+      changeLanguage(langCode);
+      closeModal('languageModal');
+    }
+
+    function changeLanguage(langCode) {
+      state.lang = translations[langCode] ? langCode : 'om';
+      document.documentElement.lang = state.lang;
+      const dict = translations[state.lang];
+      document.getElementById('headerLangLabel').textContent = dict.badge;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      saveState();
+      renderHomeUI();
+      renderTicketsTab();
+      renderWinnersTab();
+      if (state.adminUnlocked) refreshAdminViews();
+    }
+
+    function applyThemeConfig(themeObj, persist = true) {
+      const root = document.documentElement;
+      root.style.setProperty('--color-accent', themeObj.accent || '#F5B915');
+      root.style.setProperty('--color-secondary', themeObj.secondary || '#16A34A');
+      root.style.setProperty('--bg-obsidian', themeObj.obsidian || '#0F110E');
+      root.style.setProperty('--bg-charcoal', themeObj.charcoal || '#181B16');
+      root.style.setProperty('--bg-surface', themeObj.surface || '#1E221B');
+      root.style.setProperty('--bg-surface-alt', themeObj.surfaceAlt || '#252A21');
+      root.style.setProperty('--border-dark', themeObj.borderDark || '#2D3328');
+
+      document.getElementById('customAccentPicker').value = themeObj.accent || '#F5B915';
+      document.getElementById('customSecondaryPicker').value = themeObj.secondary || '#16A34A';
+      document.getElementById('customBgPicker').value = themeObj.obsidian || '#0F110E';
+
+      if (persist) {
+        state.theme = { ...state.theme, ...themeObj };
+        saveState();
+      }
+    }
+
+    function applyThemePreset(presetKey) {
+      const p = THEME_PRESETS[presetKey];
+      if (!p) return;
+      applyThemeConfig({ preset: presetKey, ...p }, true);
+      showBanner('Halluu appii jijjiirameera!');
+    }
+
+    function shadeHex(hex, percent) {
+      const clean = hex.replace('#', '');
+      if (clean.length !== 6) return hex;
+      const num = parseInt(clean, 16);
+      const r = Math.min(255, Math.max(0, ((num >> 16) & 0xff) + percent));
+      const g = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + percent));
+      const b = Math.min(255, Math.max(0, (num & 0xff) + percent));
+      return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+    }
+
+    function applyCustomColors() {
+      const accent = document.getElementById('customAccentPicker').value;
+      const secondary = document.getElementById('customSecondaryPicker').value;
+      const obsidian = document.getElementById('customBgPicker').value;
+      const isLight = obsidian.toLowerCase() > '#888888';
+      applyThemeConfig({
+        preset: 'custom',
+        accent,
+        secondary,
+        obsidian,
+        charcoal: shadeHex(obsidian, isLight ? -10 : 12),
+        surface: shadeHex(obsidian, isLight ? -20 : 20),
+        surfaceAlt: shadeHex(obsidian, isLight ? -30 : 30),
+        borderDark: shadeHex(obsidian, isLight ? -42 : 42)
+      }, true);
+    }
+
+    function selectActiveCar(carId) {
+      state.activeCarId = carId;
+      gridPageStart = getActiveCar().minPool || 1;
+      saveState();
+      renderHomeUI();
+    }
+
+    function changeTicketQuantity(delta) {
+      const car = getActiveCar();
+      const minP = Math.max(1, Number(car.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(car.maxPool) || 4000));
+      const maxAllowed = Math.max(1, Math.min(50, maxP - minP + 1));
+      state.ticketQty = Math.max(1, Math.min(maxAllowed, (Number(state.ticketQty) || 1) + delta));
+      if (Array.isArray(car.selectedNumbers) && car.selectedNumbers.length > state.ticketQty) {
+        car.selectedNumbers = car.selectedNumbers.slice(0, state.ticketQty);
+      }
+      saveState();
+      renderHomeUI();
+      if (!document.getElementById('numbersModal').classList.contains('hidden')) renderNumbersGrid();
+    }
+
+    function clearSelectedNumbers() {
+      const car = getActiveCar();
+      car.selectedNumbers = [];
+      saveState();
+      renderNumbersGrid();
+      renderHomeUI();
+      showBanner('Lakkoofsi filatame haqameera.');
+    }
+
+    function openNumbersModal() {
+      const car = getActiveCar();
+      if (!car.title || !car.title.trim()) {
+        showBanner('Jalqaba maqaa konkolaataa Admin keessatti galchi.', 'error');
+        return;
+      }
+      const minP = Math.max(1, Number(car.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(car.maxPool) || 4000));
+      if (gridPageStart < minP || gridPageStart > maxP) gridPageStart = minP;
+      activeNumberFilter = 'all';
+      document.getElementById('modalNumbersTitle').textContent = `${car.title} — ${translations[state.lang].chooseLuckyNumbers}`;
+      renderQuickJumpChips(minP, maxP);
+      renderNumbersGrid();
+      openModal('numbersModal');
+    }
+
+    function setNumberStatusFilter(filterKey) {
+      activeNumberFilter = activeNumberFilter === filterKey ? 'all' : filterKey;
+      renderNumbersGrid();
+    }
+
+    function shiftNumberGridPage(direction) {
+      const car = getActiveCar();
+      const minP = Math.max(1, Number(car.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(car.maxPool) || 4000));
+      const nextStart = gridPageStart + direction * GRID_PAGE_SIZE;
+      gridPageStart = nextStart < minP ? minP : nextStart > maxP ? Math.max(minP, maxP - GRID_PAGE_SIZE + 1) : nextStart;
+      renderQuickJumpChips(minP, maxP);
+      renderNumbersGrid();
+    }
+
+    function toggleLuckyNumber(num) {
+      const car = getActiveCar();
+      const idx = car.selectedNumbers.indexOf(num);
+      if (idx >= 0) {
+        car.selectedNumbers.splice(idx, 1);
+      } else {
+        if (car.selectedNumbers.length >= state.ticketQty) car.selectedNumbers.shift();
+        car.selectedNumbers.push(num);
+      }
+      saveState();
+      renderNumbersGrid();
+      renderHomeUI();
+    }
+
+    function quickPickNumbers() {
+      const car = getActiveCar();
+      if (!car.title || !car.title.trim()) {
+        showBanner('Jalqaba maqaa konkolaataa Admin keessatti galchi.', 'error');
+        return;
+      }
+      const minP = Math.max(1, Number(car.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(car.maxPool) || 4000));
+      const takenSet = new Set([
+        ...(car.soldNumbers || []),
+        ...state.tickets.filter((t) => t.carId === car.id && (t.status === 'active' || t.status === 'pending')).flatMap((t) => t.numbers || [])
+      ]);
+      const available = [];
+      for (let n = minP; n <= maxP; n++) if (!takenSet.has(n)) available.push(n);
+      if (available.length < state.ticketQty) {
+        showBanner('Tikeetii banaa gahaan hin jiru.', 'error');
+        return;
+      }
+      const picks = [];
+      const copy = [...available];
+      while (picks.length < state.ticketQty && copy.length > 0) {
+        picks.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+      }
+      car.selectedNumbers = picks.sort((a, b) => a - b);
+      gridPageStart = Math.max(minP, Math.min(maxP, Math.floor((car.selectedNumbers[0] - minP) / GRID_PAGE_SIZE) * GRID_PAGE_SIZE + minP));
+      saveState();
+      renderQuickJumpChips(minP, maxP);
+      renderNumbersGrid();
+      renderHomeUI();
+      showBanner(`Lakkoofsa: ${car.selectedNumbers.map((n) => '#' + n).join(', ')}`);
+    }
+
+    function compressImageFile(file, maxWidth = 900, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function handleReceiptFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 900, 0.75)
+        .then((dataUrl) => {
+          pendingReceiptDataUrl = dataUrl;
+          pendingReceiptName = file.name;
+          renderReceiptPreview();
+          showBanner("Suuraan kaffaltii qophaa'eera!");
+        })
+        .catch(() => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            pendingReceiptDataUrl = ev.target.result;
+            pendingReceiptName = file.name;
+            renderReceiptPreview();
+          };
+          reader.readAsDataURL(file);
+        });
+    }
+
+    function renderReceiptPreview() {
+      const box = document.getElementById('receiptPreviewBox');
+      const img = document.getElementById('receiptPreviewImg');
+      const meta = document.getElementById('receiptFileMeta');
+      const clearBtn = document.getElementById('clearReceiptBtn');
+      if (pendingReceiptDataUrl) {
+        img.src = pendingReceiptDataUrl;
+        meta.textContent = `✓ ${pendingReceiptName || 'Receipt Screenshot'}`;
+        box.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        img.src = '';
+        meta.textContent = '';
+        box.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    function clearPendingReceipt() {
+      pendingReceiptDataUrl = '';
+      pendingReceiptName = '';
+      document.getElementById('receiptFileInput').value = '';
+      renderReceiptPreview();
+    }
+
+    function openReceiptViewer(dataUrl, title, meta) {
+      if (!dataUrl) return;
+      document.getElementById('receiptViewerTitle').textContent = title || 'Suuraa Kaffaltii';
+      document.getElementById('receiptViewerMeta').textContent = meta || '';
+      document.getElementById('receiptViewerImage').src = dataUrl;
+      openModal('receiptViewerModal');
+    }
+
+    function openCheckoutModal() {
+      const car = getActiveCar();
+      if (!car.title || !car.title.trim()) {
+        showBanner('Jalqaba maqaa konkolaataa Admin keessatti galchi.', 'error');
+        return;
+      }
+      if (!car.selectedNumbers || car.selectedNumbers.length < state.ticketQty) quickPickNumbers();
+
+      const totalAmount = (Number(car.price) || 0) * state.ticketQty;
+      document.getElementById('checkoutCarTitle').textContent = car.title;
+      document.getElementById('checkoutNumbersText').textContent = car.selectedNumbers.map((n) => `#${n}`).join(', ');
+      document.getElementById('checkoutTotalText').textContent = `${totalAmount.toLocaleString()} Birr`;
+
+      const buyerNameInput = document.getElementById('buyerFullNameInput');
+      if (tgUser && !buyerNameInput.value.trim()) {
+        const tgFullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim();
+        if (tgFullName) buyerNameInput.value = tgFullName;
+      }
+
+      if (state.activeFilterPhone && !document.getElementById('buyerPhoneInput').value) {
+        document.getElementById('buyerPhoneInput').value = state.activeFilterPhone;
+      }
+
+      const accContainer = document.getElementById('checkoutAccountsList');
+      accContainer.innerHTML = '';
+      const enabledAccounts = state.paymentAccounts.filter((a) => a.enabled !== false).slice(0, MAX_PAYMENT_ACCOUNTS);
+      if (enabledAccounts.length === 0) {
+        selectedCheckoutAccountId = '';
+        accContainer.innerHTML = `<div class="p-3 rounded-xl bg-app-surface border border-app-dark text-xs text-app-muted">Akkaawuntiin kaffaltii hin galmaa'in (Admin keessatti hanga 4 dabali).</div>`;
+      } else {
+        if (!enabledAccounts.some((a) => a.id === selectedCheckoutAccountId)) {
+          selectedCheckoutAccountId = enabledAccounts[0].id;
+        }
+        enabledAccounts.forEach((acc, idx) => {
+          const isPicked = acc.id === selectedCheckoutAccountId;
+          const row = document.createElement('div');
+          row.onclick = () => {
+            selectedCheckoutAccountId = acc.id;
+            openCheckoutModal();
+          };
+          row.className = isPicked
+            ? 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-app-accent/15 border-2 border-app-accent cursor-pointer transition'
+            : 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-app-surface hover:bg-app-surface-alt border border-app-dark cursor-pointer transition';
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
+                isPicked ? 'bg-app-accent text-black' : 'bg-app-obsidian border border-app-dark text-app-muted'
+              }">${isPicked ? '✓' : idx + 1}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-app-accent truncate">${acc.provider} • ${acc.holderName}</div>
+                <div class="text-xs font-bold text-app-primary tabular-nums select-all">${acc.accountNumber}</div>
+              </div>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); copyTextToClipboard('${acc.accountNumber}')" class="px-2.5 py-1.5 rounded-lg bg-app-surface-alt hover:bg-app-accent hover:text-black text-[11px] font-bold text-app-primary cursor-pointer shrink-0 transition">
+              📋 Copy
+            </button>
+          `;
+          accContainer.appendChild(row);
+        });
+      }
+      openModal('checkoutModal');
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+      showBanner(`Copied: ${text}`);
+    }
+
+    function submitTicketOrder(event) {
+      event.preventDefault();
+      const car = getActiveCar();
+      const fullName = document.getElementById('buyerFullNameInput').value.trim();
+      const phone = document.getElementById('buyerPhoneInput').value.trim();
+      const txRef = document.getElementById('buyerTxRefInput').value.trim();
+
+      if (!fullName || !phone) return showBanner('Maqaa fi lakkoofsa bilbilaa guuti.', 'error');
+      if (!pendingReceiptDataUrl) return showBanner("Maaloo suuraa kaffaltii (Receipt Screenshot) olkaa'i!", 'error');
+
+      const chosenNumbers = [...car.selectedNumbers];
+      const status = state.autoVerify ? 'active' : 'pending';
+      const orderId = `BNK-${Math.floor(10000 + Math.random() * 90000)}`;
+      const totalAmount = (Number(car.price) || 0) * chosenNumbers.length;
+      const chosenAcc = state.paymentAccounts.find((a) => a.id === selectedCheckoutAccountId) || state.paymentAccounts.find((a) => a.enabled !== false) || null;
+
+      state.tickets.unshift({
+        id: `tkt-${Date.now()}`,
+        orderId,
+        carId: car.id,
+        carTitle: car.title,
+        numbers: chosenNumbers,
+        amount: totalAmount,
+        buyerName: fullName,
+        buyerPhone: phone,
+        paymentAccount: chosenAcc ? `${chosenAcc.provider} (${chosenAcc.accountNumber})` : '—',
+        txRef: txRef || '—',
+        receiptImage: pendingReceiptDataUrl,
+        status,
+        createdAt: new Date().toLocaleString()
+      });
+
+      state.activeFilterPhone = phone;
+      document.getElementById('ticketPhoneInput').value = phone;
+      car.soldCount = (Number(car.soldCount) || 0) + chosenNumbers.length;
+      if (status === 'active') car.soldNumbers = [...new Set([...(car.soldNumbers || []), ...chosenNumbers])];
+      car.selectedNumbers = [];
+      clearPendingReceipt();
+      document.getElementById('buyerTxRefInput').value = '';
+
+      saveState();
+      renderHomeUI();
+      closeModal('checkoutModal');
+
+      document.getElementById('confirmOrderId').textContent = orderId;
+      const badgeEl = document.getElementById('confirmStatusBadge');
+      badgeEl.textContent = status === 'active' ? 'ACTIVE (Auto-Verified)' : 'PENDING (Admin Verification)';
+      badgeEl.className = status === 'active' ? 'font-black text-emerald-400' : 'font-black text-app-accent';
+      document.getElementById('confirmationDetailText').textContent =
+        state.lang === 'am' ? `ትዕዛዝዎ (${chosenNumbers.map((n) => '#' + n).join(', ')}) ከክፍያ ደረሰኝ ፎቶ ጋር ተመዝግቧል።`
+          : state.lang === 'en' ? `Your order (${chosenNumbers.map((n) => '#' + n).join(', ')}) with payment receipt has been recorded.`
+            : `Ajajni keessan (${chosenNumbers.map((n) => '#' + n).join(', ')}) suuraa kaffaltii waliin galmaa'eera.`;
+      triggerHaptic('success');
+      if (tg && isTelegramMiniApp && typeof tg.sendData === 'function') {
+        try {
+          tg.sendData(JSON.stringify({
+            app: 'Booniko Uqub',
+            orderId,
+            carId: car.id,
+            carTitle: car.title,
+            numbers: chosenNumbers,
+            amount: totalAmount,
+            buyerName: fullName,
+            buyerPhone: phone,
+            txRef: txRef || '',
+            status
+          }));
+        } catch (err) {
+          console.warn('Telegram sendData skipped:', err);
+        }
+      }
+      openModal('confirmationModal');
+    }
+
+    function finishOrderConfirmation() {
+      closeModal('confirmationModal');
+      switchTab('tickets');
+    }
+
+    function handleTicketPhoneFilter(val) {
+      state.activeFilterPhone = val.trim();
+      saveState();
+      renderTicketsTab();
+    }
+
+    function openAdminAccess() {
+      switchTab('admin');
+      syncAdminLockView();
+    }
+
+    function openAdminDirectToCars() {
+      switchTab('admin');
+      syncAdminLockView();
+      if (state.adminUnlocked) switchAdminSection('cars');
+    }
+
+    function syncAdminLockView() {
+      document.getElementById('adminLockScreen').classList.toggle('hidden', state.adminUnlocked);
+      document.getElementById('adminDashboard').classList.toggle('hidden', !state.adminUnlocked);
+      if (state.adminUnlocked) refreshAdminViews();
+    }
+
+    function verifyAdminPin(event) {
+      event.preventDefault();
+      if (document.getElementById('adminPinInput').value.trim() === state.adminPin) {
+        state.adminUnlocked = true;
+        document.getElementById('adminPinInput').value = '';
+        saveState();
+        syncAdminLockView();
+        showBanner('Admin unlocked!');
+      } else {
+        showBanner('PIN dogoggora!', 'error');
+      }
+    }
+
+    function lockAdminPanel() {
+      state.adminUnlocked = false;
+      saveState();
+      syncAdminLockView();
+      switchTab('home');
+    }
+
+    function switchAdminSection(secName) {
+      document.querySelectorAll('.admin-sec').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`adminSec-${secName}`)?.classList.remove('hidden');
+      document.querySelectorAll('.admin-sec-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-admin-sec') === secName;
+        btn.className = active
+          ? 'admin-sec-btn px-3 py-2 rounded-xl bg-app-accent text-black font-extrabold text-xs whitespace-nowrap cursor-pointer'
+          : 'admin-sec-btn px-3 py-2 rounded-xl bg-app-charcoal text-app-muted border border-app-dark font-bold text-xs whitespace-nowrap cursor-pointer';
+      });
+    }
+
+    function refreshAdminViews() {
+      renderAllThreeCarsEditor();
+      renderAdminAccounts();
+      renderAdminBuyers();
+      renderAdminWinners();
+      syncAutoVerifyUI();
+      const botCfg = state.botConfig || {};
+      if (document.getElementById('botUsernameInput')) document.getElementById('botUsernameInput').value = botCfg.username ? `@${botCfg.username.replace(/^@/, '')}` : '';
+      if (document.getElementById('botMiniAppShortNameInput')) document.getElementById('botMiniAppShortNameInput').value = botCfg.shortName || 'app';
+      if (document.getElementById('botMiniAppUrlInput')) document.getElementById('botMiniAppUrlInput').value = botCfg.webAppUrl || (window.location.href.startsWith('http') ? window.location.href.split('?')[0].split('#')[0] : '');
+      const statusBadge = document.getElementById('tgConnectionStatusBadge');
+      if (statusBadge) {
+        statusBadge.textContent = isTelegramMiniApp
+          ? `Connected: @${tgUser?.username || tgUser?.first_name || 'Telegram'}`
+          : 'Mobile WebApp Ready';
+      }
+      updateGeneratedBotLinks();
+      const dev = state.developerInfo || {};
+      if (document.getElementById('devNameInput')) document.getElementById('devNameInput').value = dev.name || '';
+      if (document.getElementById('devPhoneInput')) document.getElementById('devPhoneInput').value = dev.phone || '';
+      if (document.getElementById('devEmailInput')) document.getElementById('devEmailInput').value = dev.email || '';
+      if (document.getElementById('devAddressInput')) document.getElementById('devAddressInput').value = dev.address || '';
+      if (document.getElementById('devRightsNoteInput')) document.getElementById('devRightsNoteInput').value = dev.rightsStatement || '';
+      document.getElementById('backupJsonBox').value = JSON.stringify({
+        brand: 'Booniko Uqub',
+        developerInfo: state.developerInfo,
+        theme: state.theme,
+        cars: state.cars,
+        paymentAccounts: state.paymentAccounts,
+        tickets: state.tickets,
+        winners: state.winners,
+        autoVerify: state.autoVerify,
+        updateNotice: state.updateNotice
+      }, null, 2);
+    }
+
+    function renderAllThreeCarsEditor() {
+      document.getElementById('adminMinPoolInput').value = Math.max(1, Math.min(...state.cars.map((c) => Number(c.minPool) || 1)));
+      document.getElementById('adminMaxPoolInput').value = Math.min(4000, Math.max(...state.cars.map((c) => Number(c.maxPool) || 4000)));
+      const container = document.getElementById('allThreeCarsEditorContainer');
+      container.innerHTML = '';
+
+      state.cars.forEach((car, idx) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-app-surface border border-app-dark p-3 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-app-accent">${car.emoji || '🚙'} ${getSlotPlaceholderName(idx + 1)}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-app-obsidian border border-app-dark text-[10px] font-mono font-bold text-emerald-400 tabular-nums">${car.minPool.toLocaleString()} – ${car.maxPool.toLocaleString()}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-app-muted mb-1">Maqaa Konkolaataa</label>
+              <input id="carTitle-${car.id}" type="text" value="${(car.title || '').replace(/"/g, '&quot;')}" placeholder="${getSlotPlaceholderName(idx + 1)}" class="w-full px-2.5 py-2 rounded-xl bg-app-obsidian border border-app-dark text-app-primary text-xs font-bold focus:outline-none focus:border-app-accent" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-app-muted mb-1">Gatii Tikeetii (Birr)</label>
+              <input id="carPrice-${car.id}" type="number" min="0" value="${car.price || ''}" placeholder="5000" class="w-full px-2.5 py-2 rounded-xl bg-app-obsidian border border-app-dark text-app-accent text-xs font-black tabular-nums focus:outline-none focus:border-app-accent" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-app-muted mb-1">Halluu / Ibsa</label>
+              <input id="carSub-${car.id}" type="text" value="${(car.subtitle || '').replace(/"/g, '&quot;')}" placeholder="Halluu / Ibsa" class="w-full px-2.5 py-2 rounded-xl bg-app-obsidian border border-app-dark text-app-primary text-xs focus:outline-none focus:border-app-accent" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-app-muted mb-1">Yeroo Carraa (Sa'aatii)</label>
+              <input id="carHours-${car.id}" type="number" min="1" max="8760" value="${car.countdownHours || 72}" class="w-full px-2.5 py-2 rounded-xl bg-app-obsidian border border-app-dark text-app-primary text-xs font-bold tabular-nums focus:outline-none focus:border-app-accent" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 bg-app-obsidian/70 p-2 rounded-xl border border-app-dark/80">
+            <div>
+              <label class="block text-[10px] font-bold text-app-muted mb-1">Pool Min #${idx + 1}</label>
+              <input id="carPoolMin-${car.id}" type="number" min="1" max="4000" value="${car.minPool}" oninput="syncAllThreePoolPreview()" class="w-full px-2 py-1.5 rounded-lg bg-app-surface border border-app-dark text-app-primary text-xs font-bold tabular-nums focus:outline-none focus:border-app-accent" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-app-muted mb-1">Pool Max #${idx + 1}</label>
+              <input id="carPoolMax-${car.id}" type="number" min="1" max="4000" value="${car.maxPool}" oninput="syncAllThreePoolPreview()" class="w-full px-2 py-1.5 rounded-lg bg-app-surface border border-app-dark text-app-accent text-xs font-black tabular-nums focus:outline-none focus:border-app-accent" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <label class="px-2.5 py-2 rounded-xl bg-app-obsidian hover:brightness-110 border border-app-dark text-[11px] font-bold text-app-accent text-center cursor-pointer truncate">
+              📸 Photo #${idx + 1}
+              <input type="file" accept="image/*" onchange="handleThreeCarFileUpload(event, '${car.id}')" class="hidden" />
+            </label>
+            <input id="carUrl-${car.id}" type="url" value="${car.image && !car.image.startsWith('data:') ? car.image.replace(/"/g, '&quot;') : ''}" placeholder="Image URL..." class="w-full px-2.5 py-2 rounded-xl bg-app-obsidian border border-app-dark text-app-primary text-xs focus:outline-none focus:border-app-accent" />
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      syncAllThreePoolPreview();
+    }
+
+    function distributeThreeCarPoolsEvenly() {
+      const globalMin = Math.max(1, Math.min(3999, Number(document.getElementById('adminMinPoolInput')?.value) || 1));
+      const globalMax = Math.min(4000, Math.max(globalMin, Number(document.getElementById('adminMaxPoolInput')?.value) || 4000));
+      state.cars.forEach((c) => {
+        c.minPool = globalMin;
+        c.maxPool = globalMax;
+        document.getElementById(`carPoolMin-${c.id}`).value = c.minPool;
+        document.getElementById(`carPoolMax-${c.id}`).value = c.maxPool;
+      });
+      syncAllThreePoolPreview();
+      showBanner(`Kuusni konkolaataa 3n ${globalMin}–${globalMax} ta'eera!`);
+    }
+
+    function syncAllThreePoolPreview() {
+      const globalMin = Math.max(1, Math.min(3999, Number(document.getElementById('adminMinPoolInput')?.value) || 1));
+      const globalMax = Math.min(4000, Math.max(globalMin, Number(document.getElementById('adminMaxPoolInput')?.value) || 4000));
+      document.getElementById('adminPoolPreviewSpan').textContent = globalMax.toLocaleString();
+      document.getElementById('nonOverlapPreviewBadge').textContent = state.cars.map((c, idx) => {
+        const minV = Math.max(1, Math.min(4000, Number(document.getElementById(`carPoolMin-${c.id}`)?.value) || c.minPool));
+        const maxV = Math.max(minV, Math.min(4000, Number(document.getElementById(`carPoolMax-${c.id}`)?.value) || c.maxPool));
+        return `#${idx + 1}: ${minV}–${maxV}`;
+      }).join(' | ');
+    }
+
+    function adjustEditorPool(delta) {
+      const maxEl = document.getElementById('adminMaxPoolInput');
+      const minV = Math.max(1, Math.min(3999, Number(document.getElementById('adminMinPoolInput').value) || 1));
+      maxEl.value = Math.max(minV, Math.min(4000, (Number(maxEl.value) || 4000) + delta));
+      distributeThreeCarPoolsEvenly();
+    }
+
+    function handleThreeCarFileUpload(e, carId) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 900, 0.75).then((compressed) => {
+        pendingCarImages[carId] = compressed;
+        document.getElementById(`carUrl-${carId}`).value = '';
+        showBanner(`Photo ready for ${carId.replace('car-', 'Car #')}`);
+      });
+    }
+
+    function saveAllThreeCarsSettings(e) {
+      e.preventDefault();
+      state.cars.forEach((car) => {
+        car.title = (document.getElementById(`carTitle-${car.id}`)?.value || '').trim();
+        car.price = Math.max(0, Number(document.getElementById(`carPrice-${car.id}`)?.value) || 0);
+        car.subtitle = (document.getElementById(`carSub-${car.id}`)?.value || '').trim();
+        car.countdownHours = Math.max(1, Number(document.getElementById(`carHours-${car.id}`)?.value) || 72);
+        car.endTimestamp = Date.now() + car.countdownHours * 3600 * 1000;
+        const rawMin = Math.max(1, Math.min(4000, Number(document.getElementById(`carPoolMin-${car.id}`)?.value) || 1));
+        const rawMax = Math.max(rawMin, Math.min(4000, Number(document.getElementById(`carPoolMax-${car.id}`)?.value) || 4000));
+        car.minPool = rawMin;
+        car.maxPool = rawMax;
+        const urlVal = (document.getElementById(`carUrl-${car.id}`)?.value || '').trim();
+        if (pendingCarImages[car.id]) {
+          car.image = pendingCarImages[car.id];
+          pendingCarImages[car.id] = '';
+        } else if (urlVal) {
+          car.image = urlVal;
+        }
+      });
+      sanitizeCarPools(state.cars);
+      const firstConfigured = state.cars.find((c) => c.title && c.title.trim());
+      if (firstConfigured) state.activeCarId = firstConfigured.id;
+      gridPageStart = getActiveCar().minPool || 1;
+      saveState();
+      renderAllThreeCarsEditor();
+      renderHomeUI();
+      showBanner("Konkolaataa 3n & kuusni 1–4,000 olkaa'ameera!");
+    }
+
+    function clearAllThreeCars() {
+      state.cars = structuredClone(defaultCars);
+      Object.keys(pendingCarImages).forEach((k) => { pendingCarImages[k] = ''; });
+      state.activeCarId = state.cars[0].id;
+      gridPageStart = state.cars[0].minPool;
+      saveState();
+      renderAllThreeCarsEditor();
+      renderHomeUI();
+      showBanner("Konkolaataa sadanuu qulqullaa'eera.");
+    }
+
+    function renderAdminAccounts() {
+      const container = document.getElementById('adminAccountsList');
+      const badge = document.getElementById('accountsCountBadge');
+      const submitBtn = document.getElementById('addAccountSubmitBtn');
+      const limitNotice = document.getElementById('accountLimitNotice');
+      const inputs = [
+        document.getElementById('newAccProvider'),
+        document.getElementById('newAccHolder'),
+        document.getElementById('newAccNumber')
+      ];
+
+      const currentCount = Math.min(state.paymentAccounts.length, MAX_PAYMENT_ACCOUNTS);
+      const isAtLimit = currentCount >= MAX_PAYMENT_ACCOUNTS;
+
+      if (badge) {
+        badge.textContent = `${currentCount} / ${MAX_PAYMENT_ACCOUNTS}`;
+      }
+      if (limitNotice) {
+        limitNotice.classList.toggle('hidden', !isAtLimit);
+      }
+      if (submitBtn) {
+        submitBtn.disabled = isAtLimit;
+        submitBtn.classList.toggle('opacity-50', isAtLimit);
+        submitBtn.classList.toggle('cursor-not-allowed', isAtLimit);
+      }
+      inputs.forEach((inp) => {
+        if (inp) inp.disabled = isAtLimit;
+      });
+
+      container.innerHTML = '';
+      if (state.paymentAccounts.length === 0) {
+        container.innerHTML = `<div class="p-3 rounded-xl bg-app-surface border border-app-dark text-xs text-app-muted">Akkaawuntiin baankii hin jiru (hanga 4 dabaluu dandeessa).</div>`;
+        return;
+      }
+      state.paymentAccounts.slice(0, MAX_PAYMENT_ACCOUNTS).forEach((acc, index) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-app-surface border border-app-dark p-3 space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] font-black text-app-muted uppercase">
+            <span>Akkaawuntii #${index + 1} / ${MAX_PAYMENT_ACCOUNTS}</span>
+            <span class="text-app-accent">${acc.provider}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" value="${acc.provider.replace(/"/g, '&quot;')}" onchange="updateAccountField('${acc.id}', 'provider', this.value)" class="px-2.5 py-1.5 rounded-lg bg-app-obsidian border border-app-dark text-xs font-bold text-app-accent" />
+            <input type="text" value="${acc.holderName.replace(/"/g, '&quot;')}" onchange="updateAccountField('${acc.id}', 'holderName', this.value)" class="px-2.5 py-1.5 rounded-lg bg-app-obsidian border border-app-dark text-xs font-semibold text-app-primary" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input type="text" value="${acc.accountNumber.replace(/"/g, '&quot;')}" onchange="updateAccountField('${acc.id}', 'accountNumber', this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg bg-app-obsidian border border-app-dark text-xs font-bold text-app-primary tabular-nums" />
+            <button type="button" onclick="toggleAccountEnabled('${acc.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${acc.enabled !== false ? 'bg-app-secondary/20 text-emerald-400' : 'bg-app-surface-alt text-app-muted'}">${acc.enabled !== false ? 'ON' : 'OFF'}</button>
+            <button type="button" onclick="deletePaymentAccount('${acc.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-950/80 text-red-200 text-xs font-bold cursor-pointer">✕</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addPaymentAccount(event) {
+      event.preventDefault();
+      if (state.paymentAccounts.length >= MAX_PAYMENT_ACCOUNTS) {
+        showBanner("Akkaawuntii baankii hanga 4 qofatu eeyyamama!", 'error');
+        return;
+      }
+      const provider = document.getElementById('newAccProvider').value.trim();
+      const holderName = document.getElementById('newAccHolder').value.trim();
+      const accountNumber = document.getElementById('newAccNumber').value.trim();
+      if (!provider || !holderName || !accountNumber) return;
+      state.paymentAccounts.push({ id: `acc-${Date.now()}`, provider, holderName, accountNumber, enabled: true });
+      document.getElementById('newAccProvider').value = '';
+      document.getElementById('newAccHolder').value = '';
+      document.getElementById('newAccNumber').value = '';
+      saveState();
+      renderAdminAccounts();
+      showBanner(`Akkaawuntiin (${state.paymentAccounts.length}/4) dabalamera!`);
+    }
+
+    function updateAccountField(id, field, val) {
+      const acc = state.paymentAccounts.find((a) => a.id === id);
+      if (acc) { acc[field] = val.trim(); saveState(); showBanner('Akkaawuntiin gulaalameera.'); }
+    }
+
+    function toggleAccountEnabled(id) {
+      const acc = state.paymentAccounts.find((a) => a.id === id);
+      if (acc) { acc.enabled = acc.enabled === false ? true : false; saveState(); renderAdminAccounts(); }
+    }
+
+    function deletePaymentAccount(id) {
+      state.paymentAccounts = state.paymentAccounts.filter((a) => a.id !== id);
+      saveState();
+      renderAdminAccounts();
+      showBanner('Akkaawuntiin haqameera.');
+    }
+
+    function syncAutoVerifyUI() {
+      const btn = document.getElementById('autoVerifyToggleBtn');
+      btn.textContent = state.autoVerify ? 'Auto-Verify: ON' : 'Auto-Verify: OFF';
+      btn.className = state.autoVerify
+        ? 'px-3 py-1.5 rounded-xl bg-app-secondary text-white text-[11px] font-black cursor-pointer'
+        : 'px-3 py-1.5 rounded-xl bg-app-surface border border-app-dark text-app-muted text-[11px] font-black cursor-pointer';
+    }
+
+    function toggleAutoVerify() {
+      state.autoVerify = !state.autoVerify;
+      if (state.autoVerify) {
+        state.tickets.forEach((t) => {
+          if (t.status === 'pending') {
+            t.status = 'active';
+            const car = state.cars.find((c) => c.id === t.carId);
+            if (car) car.soldNumbers = [...new Set([...(car.soldNumbers || []), ...(t.numbers || [])])];
+          }
+        });
+      }
+      saveState();
+      syncAutoVerifyUI();
+      renderAdminBuyers();
+      renderTicketsTab();
+      renderHomeUI();
+      showBanner(`Auto-Verify ${state.autoVerify ? 'ON' : 'OFF'}`);
+    }
+
+    function renderAdminBuyers() {
+      const container = document.getElementById('adminBuyersList');
+      container.innerHTML = '';
+      if (state.tickets.length === 0) {
+        container.innerHTML = `<div class="p-3 rounded-xl bg-app-surface border border-app-dark text-xs text-app-muted">Bittuun ammaaf hin jiru.</div>`;
+        return;
+      }
+      state.tickets.forEach((t) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-app-surface border border-app-dark p-3 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-app-accent tabular-nums">${t.orderId}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+              t.status === 'active' ? 'bg-app-secondary/20 text-emerald-400'
+                : t.status === 'rejected' ? 'bg-red-950 text-red-300'
+                  : 'bg-app-accent/20 text-app-accent'
+            }">${t.status}</span>
+          </div>
+          <div class="text-xs font-extrabold text-app-primary">${t.buyerName} • <span class="tabular-nums">${t.buyerPhone}</span></div>
+          <div class="text-[11px] text-app-muted tabular-nums">${t.carTitle} | ${(t.numbers || []).map((n) => '#' + n).join(', ')} | ${Number(t.amount || 0).toLocaleString()} Birr</div>
+          ${
+            t.receiptImage
+              ? `<div class="flex items-center gap-2 pt-1">
+                  <img src="${t.receiptImage}" alt="Receipt" class="w-12 h-12 rounded-lg object-cover border border-app-dark shrink-0" />
+                  <button type="button" onclick="openReceiptViewer('${t.receiptImage}', '${t.orderId} — ${t.buyerName}', '${t.buyerPhone} • ${Number(t.amount || 0).toLocaleString()} Birr')" class="px-3 py-1.5 rounded-xl bg-app-obsidian hover:bg-app-surface-alt border border-app-dark text-[11px] font-bold text-app-accent cursor-pointer">
+                    🔍 Suuraa Kaffaltii Guutuu Ilaali
+                  </button>
+                </div>`
+              : ''
+          }
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="setTicketOrderStatus('${t.id}', 'active')" class="flex-1 py-1.5 rounded-xl bg-app-secondary text-white font-extrabold text-[11px] cursor-pointer">✓ Approve</button>
+            <button type="button" onclick="setTicketOrderStatus('${t.id}', 'rejected')" class="flex-1 py-1.5 rounded-xl bg-red-950/90 border border-red-800/60 text-red-200 font-bold text-[11px] cursor-pointer">✕ Reject</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function setTicketOrderStatus(ticketId, nextStatus) {
+      const t = state.tickets.find((item) => item.id === ticketId);
+      if (!t) return;
+      t.status = nextStatus;
+      const car = state.cars.find((c) => c.id === t.carId);
+      if (car && nextStatus === 'active') car.soldNumbers = [...new Set([...(car.soldNumbers || []), ...(t.numbers || [])])];
+      saveState();
+      renderAdminBuyers();
+      renderTicketsTab();
+      renderHomeUI();
+      showBanner(`${t.orderId} -> ${nextStatus.toUpperCase()}`);
+    }
+
+    function exportBuyersCsv() {
+      const headers = ['OrderID', 'BuyerName', 'Phone', 'Car', 'Numbers', 'AmountBirr', 'TxRef', 'Status', 'CreatedAt'];
+      const rows = state.tickets.map((t) => [
+        t.orderId,
+        `"${(t.buyerName || '').replace(/"/g, '""')}"`,
+        t.buyerPhone,
+        `"${(t.carTitle || '').replace(/"/g, '""')}"`,
+        `"${(t.numbers || []).join(' ')}"`,
+        t.amount,
+        `"${(t.txRef || '').replace(/"/g, '""')}"`,
+        t.status,
+        `"${(t.createdAt || '').replace(/"/g, '""')}"`
+      ]);
+      const blob = new Blob([[headers.join(','), ...rows.map((r) => r.join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'booniko-uqub-buyers.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showBanner('CSV downloaded!');
+    }
+
+    function renderAdminWinners() {
+      const selectEl = document.getElementById('winnerCarSelect');
+      selectEl.innerHTML = '';
+      state.cars.forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.title && c.title.trim() ? `#${idx + 1} ${c.title.trim()}` : getSlotPlaceholderName(idx + 1);
+        selectEl.appendChild(opt);
+      });
+      const listEl = document.getElementById('adminWinnersList');
+      listEl.innerHTML = '';
+      if (!state.winners || state.winners.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-app-muted text-center py-2">Mo'ataan hin galmaa'in.</div>`;
+        return;
+      }
+      state.winners.forEach((w) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-app-surface border border-app-dark text-xs';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-extrabold text-app-accent truncate">🏆 ${w.name} <span class="text-emerald-400 tabular-nums">#${w.ticketNumber}</span></div>
+            <div class="text-[11px] text-app-muted truncate tabular-nums">${w.carTitle || ''} • ${w.phone || ''}</div>
+          </div>
+          <button type="button" onclick="deleteWinnerEntry('${w.id}')" class="px-2.5 py-1 rounded-lg bg-red-950/80 text-red-200 font-bold cursor-pointer shrink-0">✕</button>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function addWinnerEntry(event) {
+      event.preventDefault();
+      const name = document.getElementById('winnerNameInput').value.trim();
+      const phone = document.getElementById('winnerPhoneInput').value.trim();
+      const ticketNumber = Number(document.getElementById('winnerTicketInput').value);
+      const car = state.cars.find((c) => c.id === document.getElementById('winnerCarSelect').value) || state.cars[0];
+      if (!name || !ticketNumber) return;
+      state.winners.unshift({
+        id: `win-${Date.now()}`,
+        name,
+        phone,
+        ticketNumber,
+        carId: car.id,
+        carTitle: car.title && car.title.trim() ? car.title.trim() : getSlotPlaceholderName(car.slotNum),
+        date: new Date().toLocaleDateString()
+      });
+      document.getElementById('winnerNameInput').value = '';
+      document.getElementById('winnerPhoneInput').value = '';
+      document.getElementById('winnerTicketInput').value = '';
+      saveState();
+      renderWinnersTab();
+      renderAdminWinners();
+      showBanner("Mo'ataan galmaa'eera!");
+    }
+
+    function deleteWinnerEntry(id) {
+      state.winners = state.winners.filter((w) => w.id !== id);
+      saveState();
+      renderWinnersTab();
+      renderAdminWinners();
+      showBanner("Mo'ataan haqameera.");
+    }
+
+    function changeAdminPin(event) {
+      event.preventDefault();
+      const nextPin = (document.getElementById('newAdminPinInput')?.value || '').trim();
+      if (!/^\d{4,8}$/.test(nextPin)) {
+        showBanner('PIN lakkoofsa 4 hanga 8 ta’uu qaba!', 'error');
+        return;
+      }
+      state.adminPin = nextPin;
+      document.getElementById('newAdminPinInput').value = '';
+      saveState();
+      showBanner('PIN Admin haaraan olkaa’ameera!');
+    }
+
+    function saveUpdateNotice() {
+      const val = (document.getElementById('updateNoticeInput')?.value || '').trim();
+      state.updateNotice = val;
+      saveState();
+      renderUpdateNotice();
+      showBanner(val ? 'Beeksisni update maxxanfameera!' : 'Beeksisni haqameera.');
+    }
+
+    function dismissUpdateBanner() {
+      document.getElementById('updateBroadcastBanner')?.classList.add('hidden');
+    }
+
+    function copyBackupJson() {
+      const box = document.getElementById('backupJsonBox');
+      if (!box) return;
+      copyTextToClipboard(box.value);
+    }
+
+    function jumpToTicketNumber() {
+      const car = getActiveCar();
+      const minP = Math.max(1, Number(car.minPool) || 1);
+      const maxP = Math.min(4000, Math.max(minP, Number(car.maxPool) || 4000));
+      const inputEl = document.getElementById('jumpToNumberInput');
+      const targetNum = Number(inputEl?.value);
+
+      if (!targetNum || targetNum < minP || targetNum > maxP) {
+        showBanner(`Lakkoofsa ${minP} – ${maxP} gidduu jiru galchi.`, 'error');
+        return;
+      }
+
+      activeNumberFilter = 'all';
+      gridPageStart = Math.max(minP, Math.min(maxP, Math.floor((targetNum - minP) / GRID_PAGE_SIZE) * GRID_PAGE_SIZE + minP));
+      renderQuickJumpChips(minP, maxP);
+      renderNumbersGrid();
+      showBanner(`Lakkoofsa #${targetNum} mul'ateera.`);
+    }
+
+    function copyBotFatherCommand() {
+      updateGeneratedBotLinks();
+      const rawUrl = (document.getElementById('botMiniAppUrlInput')?.value || '').trim();
+      const targetUrl = rawUrl || 'https://your-mini-app-url.example.com/';
+      const botUser = (state.botConfig?.username || 'BoonikoUqubBot').replace(/^@/, '');
+      const shortName = (state.botConfig?.shortName || 'app').replace(/[^a-zA-Z0-9_]/g, '') || 'app';
+      const cmdText = `1) @BotFather -> /newapp\nBot: @${botUser}\nWeb App URL: ${targetUrl}\nShort name: ${shortName}\n\n2) Direct Mobile Link:\nhttps://t.me/${botUser}/${shortName}`;
+      copyTextToClipboard(cmdText);
+    }
+
+    function updateGeneratedBotLinks() {
+      const rawUser = (document.getElementById('botUsernameInput')?.value || state.botConfig?.username || 'BoonikoUqubBot').trim().replace(/^@/, '');
+      const rawShort = (document.getElementById('botMiniAppShortNameInput')?.value || state.botConfig?.shortName || 'app').trim().replace(/[^a-zA-Z0-9_]/g, '');
+      const rawUrl = (document.getElementById('botMiniAppUrlInput')?.value || '').trim();
+
+      state.botConfig = {
+        username: rawUser || 'BoonikoUqubBot',
+        shortName: rawShort || 'app',
+        webAppUrl: rawUrl
+      };
+      saveState();
+
+      const directLink = `https://t.me/${state.botConfig.username}/${state.botConfig.shortName}`;
+      const previewEl = document.getElementById('generatedTelegramDirectLink');
+      if (previewEl) previewEl.textContent = directLink;
+    }
+
+    function copyTelegramDirectLink() {
+      updateGeneratedBotLinks();
+      const directLink = `https://t.me/${state.botConfig.username}/${state.botConfig.shortName}`;
+      copyTextToClipboard(directLink);
+    }
+
+    function shareTelegramMiniAppLink() {
+      triggerHaptic('light');
+      const botUser = (state.botConfig?.username || 'BoonikoUqubBot').replace(/^@/, '');
+      const shortName = (state.botConfig?.shortName || 'app').replace(/[^a-zA-Z0-9_]/g, '') || 'app';
+      const activeCar = getActiveCar();
+      const startParam = activeCar ? `?startapp=${activeCar.id}` : '';
+      const directLink = `https://t.me/${botUser}/${shortName}${startParam}`;
+      const shareText = activeCar && activeCar.title
+        ? `🏆 Booniko Uqub — ${activeCar.title} (${activeCar.minPool}–${activeCar.maxPool}) carraa keessan filadhaa!`
+        : '🏆 Booniko Uqub — Tikeetii carraa konkolaataa Telegram irratti filadhaa!';
+
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(directLink)}&text=${encodeURIComponent(shareText)}`;
+        tg.openTelegramLink(shareUrl);
+        return;
+      }
+
+      if (navigator.share) {
+        navigator.share({ title: 'Booniko Uqub', text: shareText, url: directLink }).catch(() => {});
+        return;
+      }
+
+      copyTextToClipboard(directLink);
+    }
+
+    function restoreBackupJson() {
+      try {
+        const parsed = JSON.parse(document.getElementById('backupJsonBox').value);
+        if (parsed.theme) applyThemeConfig(parsed.theme, false);
+        if (Array.isArray(parsed.cars) && parsed.cars.length === 3) {
+          state.cars = parsed.cars.map((c, idx) => ({ ...defaultCars[idx], ...c, id: defaultCars[idx].id, slotNum: idx + 1 }));
+          sanitizeCarPools(state.cars);
+        }
+        if (Array.isArray(parsed.paymentAccounts)) state.paymentAccounts = parsed.paymentAccounts;
+        if (Array.isArray(parsed.tickets)) state.tickets = parsed.tickets;
+        if (Array.isArray(parsed.winners)) state.winners = parsed.winners;
+        if (typeof parsed.autoVerify === 'boolean') state.autoVerify = parsed.autoVerify;
+        if (typeof parsed.updateNotice === 'string') state.updateNotice = parsed.updateNotice;
+        if (parsed.developerInfo) state.developerInfo = { ...state.developerInfo, ...parsed.developerInfo };
+        if (parsed.theme) state.theme = { ...state.theme, ...parsed.theme };
+        saveState();
+        renderUpdateNotice();
+        renderDeveloperInfo();
+        renderHomeUI();
+        renderTicketsTab();
+        renderWinnersTab();
+        refreshAdminViews();
+        showBanner('JSON restored successfully!');
+      } catch (err) {
+        showBanner('JSON dogoggora!', 'error');
+      }
+    }
+
+    // Boot
+    applyTelegramDeepLinkParams();
+    sanitizeCarPools(state.cars);
+    document.getElementById('ticketPhoneInput').value = state.activeFilterPhone || '';
+    document.getElementById('updateNoticeInput').value = state.updateNotice || '';
+    applyThemeConfig(state.theme || THEME_PRESETS.goldObsidian, false);
+    renderUpdateNotice();
+    renderDeveloperInfo();
+    changeLanguage(state.lang);
+    renderHomeUI();
+    renderTicketsTab();
+    renderWinnersTab();
+    syncTelegramChrome();
+    setInterval(tickCountdown, 1000);
+  </script>
+</body>
+</html>
