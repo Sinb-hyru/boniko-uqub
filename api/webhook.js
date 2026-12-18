@@ -2,8 +2,7 @@
  * Booniko Uqub - Telegram Bot Webhook Handler (Vercel Serverless Function)
  * Onboarding flow:
  * 1) /start -> Choose language (Afaan Oromoo, አማርኛ, English)
- * 2) Language selected -> Request phone number (request_contact button)
- * 3) Contact shared -> Welcome message + "Open App" Mini App button
+ * 2) Language selected -> Welcome message + "Open App" Mini App button
  */
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -56,7 +55,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    // 2) Handle Language Selection -> Request Phone Number
+    // 2) Handle Language Selection -> Directly Show "Open App" Button
     if (callbackQuery) {
       const chatId = callbackQuery.message?.chat?.id;
       const data = callbackQuery.data || '';
@@ -74,62 +73,36 @@ export default async function handler(req, res) {
         lang_om: {
           text:
             `✅ *Afaan Oromoo* filattaniittu!\n\n` +
-            `Itti fufuuf maaloo qabduu armaan gadii tuquun *lakkoofsa bilbilaa* keessan nuuf qoodaa:`,
-          btn: '📱 Lakkoofsa Bilbilaa Qoodi',
+            `🚗 *Booniko Uqub* banuuf qabduu armaan gadii tuqaa:`,
+          btn: '🚗 Booniko Uqub Bani (Open App)',
         },
         lang_am: {
           text:
             `✅ *አማርኛ* መርጠዋል!\n\n` +
-            `ለመቀጠል እባክዎ ከታች ያለውን ቁልፍ በመጫን *ስልክ ቁጥርዎን* ያጋሩ:`,
-          btn: '📱 ስልክ ቁጥር ያጋሩ',
+            `🚗 *Booniko Uqub* ለመክፈት ከታች ያለውን ቁልፍ ይጫኑ:`,
+          btn: '🚗 Booniko Uqub ክፈት (Open App)',
         },
         lang_en: {
           text:
             `✅ You selected *English*!\n\n` +
-            `To continue, please tap the button below to *share your phone number*:`,
-          btn: '📱 Share Phone Number',
+            `🚗 Tap the button below to open *Booniko Uqub*:`,
+          btn: '🚗 Open Booniko Uqub',
         },
       };
 
       const chosen = prompts[data];
       if (chosen) {
         await sendMessage(chatId, chosen.text, {
-          keyboard: [[{ text: chosen.btn, request_contact: true }]],
-          resize_keyboard: true,
-          one_time_keyboard: true,
-        });
-      }
-      return res.status(200).json({ ok: true });
-    }
-
-    // 3) Handle Shared Phone Number -> Remove Keyboard & Show "Open App" Button
-    if (message && message.contact) {
-      const chatId = message.chat.id;
-      const firstName = message.from?.first_name || 'Maamila';
-      const phone = message.contact.phone_number || '';
-
-      // Remove the custom contact request keyboard
-      await sendMessage(
-        chatId,
-        `✅ Galatoomaa, *${firstName}*! Lakkoofsi bilbilaa keessan (${phone}) fudhatameera.`,
-        { remove_keyboard: true }
-      );
-
-      // Send the Mini App launch button
-      await sendMessage(
-        chatId,
-        `🚗 *Booniko Uqub* banuuf qabduu armaan gadii tuqaa:`,
-        {
           inline_keyboard: [
             [
               {
-                text: '🚗 Booniko Uqub Bani (Open App)',
+                text: chosen.btn,
                 web_app: { url: APP_URL },
               },
             ],
           ],
-        }
-      );
+        });
+      }
       return res.status(200).json({ ok: true });
     }
 
