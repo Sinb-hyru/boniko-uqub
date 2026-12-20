@@ -11,32 +11,44 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-<!-- Firebase SDK -->
-  
-  <script>
-    (function() {
-      const s1 = document.createElement('script');
-      s1.src = 'https://www.gstatic.com' + '/firebasejs/10.12.2/firebase-app-compat.js';
-      s1.async = false;
-      const s2 = document.createElement('script');
-      s2.src = 'https://www.gstatic.com' + '/firebasejs/10.12.2/firebase-firestore-compat.js';
-      s2.async = false;
-      s2.onload = function() {
-        const firebaseConfig = {
-          apiKey: "AIzaSyD9UHkQ1ys2ke0HsNRfL_Z8ZpAupc",
-          authDomain: "booniko-uqub" + ".firebaseapp.com",
-          projectId: "booniko-uqub",
-          storageBucket: "booniko-uqub" + ".firebasestorage.app",
-          messagingSenderId: "774973314830",
-          appId: "1:774973314830:web:3aa294eba27e6ea6b4a95f"
-        };
-        firebase.initializeApp(firebaseConfig);
-        window.boonikoDB = firebase.firestore();
+ <!-- Firebase SDK -->
+<script>
+  (function() {
+    const base = "https://www.gstatic.com" + "/firebasejs/10.12.0/";
+    const files = [
+      "firebase-app-compat.js",
+      "firebase-firestore-compat.js",
+      "firebase-storage-compat.js"
+    ];
+    let loaded = 0;
+    files.forEach(function(file) {
+      const s = document.createElement("script");
+      s.src = base + file;
+      s.async = false;
+      s.onload = function() {
+        loaded++;
+        if (loaded === files.length) {
+          const firebaseConfig = {
+            apiKey: "AIzaSyD9UHeQIys2ke0h5WRfl_Z8ZpAupc_tuxs",
+            authDomain: "booniko-uqub" + ".firebaseapp.com",
+            projectId: "booniko-uqub",
+            storageBucket: "booniko-uqub" + ".firebasestorage.app",
+            messagingSenderId: "774973314830",
+            appId: "1:774973314830:web:3aa294eba27e6ea6b4a95f"
+          };
+          if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+          }
+          window.boonikoDb = firebase.firestore();
+          window.boonikoStorage = firebase.storage();
+          if (typeof window.initBoonikoRealtime === "function") {
+            window.initBoonikoRealtime();
+          }
+        }
       };
-      document.head.appendChild(s1);
-      document.head.appendChild(s2);
-    })();
-  </script>
+      document.head.appendChild(s);
+    });
+  })();
 
   <!-- ==================== SECTION 1: STYLES & THEME TOKENS ==================== -->
   <script>
