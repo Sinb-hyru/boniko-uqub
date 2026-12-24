@@ -389,9 +389,29 @@
       <div id="adminTabWinners" class="hidden"></div>
     </div>
   </div>
+<!-- FULL-SIZE RECEIPT VIEWER MODAL (Ilaaluu Qofa) -->
+<div id="receiptViewerModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('receiptViewerModal')">
+  <div class="modal-sheet text-center">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-sm font-black text-amber-400">Suuraa Nagahee (Size Guutuu)</h2>
+      <div class="flex items-center gap-1.5">
+        <button id="zoomReceiptBtn" type="button" onclick="toggleReceiptZoom()"
+          class="px-2.5 py-1.5 rounded-lg bg-[#1d2230] border border-amber-400/40 text-amber-300 text-xs font-black">
+          🔍 Guddisi
+        </button>
+        <button type="button" onclick="closeModal('receiptViewerModal')" class="w-8 h-8 rounded-full bg-[#1d2230] font-bold">✕</button>
+      </div>
+    </div>
 
+    <div class="overflow-auto max-h-[74vh] rounded-xl border border-[#2b3245] bg-black p-1">
+      <img id="fullReceiptImg" src="" alt="Nagahee" onclick="toggleReceiptZoom()"
+        class="w-full h-auto object-contain rounded-lg transition-transform duration-200 origin-center cursor-zoom-in" />
+    </div>
+  </div>
+</div>
   <!-- Firebase + App Logic -->
   <script type="module">
+    
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
     import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
