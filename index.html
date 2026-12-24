@@ -430,38 +430,24 @@
     const db = getFirestore(app);
     const STATE_REF = doc(db, "booniko_app", "main_state");
 
-// Telegram WebApp init (Telegram Alaa Seenuu Ittisuu + Galmee 20,000+)
-const tg = window.Telegram?.WebApp;
-const tgUser = tg?.initDataUnsafe?.user;
+// Telegram WebApp init
+  const tg = window.Telegram?.WebApp;
+  const tgUser = tg?.initDataUnsafe?.user;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try { tg.setHeaderColor(“#0b0d12”); tg.setBackgroundColor(“#0b0d12”); } catch (e) {}
+  }
 
-if (!tgUser) {
-document.body.innerHTML = <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;background:#0b0d12;color:#fff;font-family:sans-serif;text-align:center;padding:20px;"> <h2 style="color:#f5b301;">Booniko Uqub</h2> <p>Appii kana banuuf maaloo <b>Telegram Bot</b> keenya keessaa tuqaa <b>Bani</b> jedhu cuqaasaa.</p> </div>;
-throw new Error("Telegram outside access blocked");
-}
+  // Kuusaawwan Galmee 20,000+ Baatan
+  const MEMBERS_COL = collection(db, “booniko_members”);
+  const ORDERS_COL = collection(db, “booniko_orders”);
 
-tg.ready();
-tg.expand();
-try { tg.setHeaderColor("#0b0d12"); tg.setBackgroundColor("#0b0d12"); } catch (e) {}
-
-// Kuusaawwan Galmee 20,000+ Baatan
-const MEMBERS_COL = collection(db, "booniko_members");
-const ORDERS_COL = collection(db, "booniko_orders");
-
-const currentUser = {
-id: String(tgUser.id),
-name: ${tgUser.first_name || ""} ${tgUser.last_name || ""}.trim(),
-username: tgUser.username || ""
-};
-
-signInAnonymously(auth).then(async () => {
-await setDoc(doc(MEMBERS_COL, currentUser.id), {
-telegramId: currentUser.id,
-fullName: currentUser.name,
-username: currentUser.username,
-lastActive: serverTimestamp()
-}, { merge: true });
-});
-
+  const currentUser = {
+    id: tgUser ? String(tgUser.id) : “guest_” + Date.now(),
+    name: tgUser ? ${tgUser.first_name || “”} ${tgUser.last_name || “”}.trim() : “Guest User”,
+    username: tgUser?.username || “”
+  };
 // Suuraa Nagahee Xiqqeessuu (~50KB)
 window.compressReceiptImage = function(file, maxWidth = 600, quality = 0.6) {
 return new Promise((resolve) => {
