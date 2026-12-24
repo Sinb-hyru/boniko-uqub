@@ -414,7 +414,7 @@
     
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { import { getFirestore, doc, collection, addDoc, setDoc, updateDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://gstatic.com";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD9UHeQIys2ke0h5WRfl_Z8ZpAupc_tuxs",
@@ -430,14 +430,82 @@
     const db = getFirestore(app);
     const STATE_REF = doc(db, "booniko_app", "main_state");
 
-    // Telegram WebApp init
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      try { tg.setHeaderColor("#0b0d12"); tg.setBackgroundColor("#0b0d12"); } catch (e) {}
-    }
+// Telegram WebApp init (Telegram Alaa Seenuu Ittisuu + Galmee 20,000+)
+const tg = window.Telegram?.WebApp;
+const tgUser = tg?.initDataUnsafe?.user;
 
+if (!tgUser) {
+document.body.innerHTML = <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;background:#0b0d12;color:#fff;font-family:sans-serif;text-align:center;padding:20px;"> <h2 style="color:#f5b301;">Booniko Uqub</h2> <p>Appii kana banuuf maaloo <b>Telegram Bot</b> keenya keessaa tuqaa <b>Bani</b> jedhu cuqaasaa.</p> </div>;
+throw new Error("Telegram outside access blocked");
+}
+
+tg.ready();
+tg.expand();
+try { tg.setHeaderColor("#0b0d12"); tg.setBackgroundColor("#0b0d12"); } catch (e) {}
+
+// Kuusaawwan Galmee 20,000+ Baatan
+const MEMBERS_COL = collection(db, "booniko_members");
+const ORDERS_COL = collection(db, "booniko_orders");
+
+const currentUser = {
+id: String(tgUser.id),
+name: ${tgUser.first_name || ""} ${tgUser.last_name || ""}.trim(),
+username: tgUser.username || ""
+};
+
+signInAnonymously(auth).then(async () => {
+await setDoc(doc(MEMBERS_COL, currentUser.id), {
+telegramId: currentUser.id,
+fullName: currentUser.name,
+username: currentUser.username,
+lastActive: serverTimestamp()
+}, { merge: true });
+});
+
+// Suuraa Nagahee Xiqqeessuu (~50KB)
+window.compressReceiptImage = function(file, maxWidth = 600, quality = 0.6) {
+return new Promise((resolve) => {
+const reader = new FileReader();
+reader.readAsDataURL(file);
+reader.onload = (e) => {
+const img = new Image();
+img.src = e.target.result;
+img.onload = () => {
+const canvas = document.createElement("canvas");
+const scale = Math.min(1, maxWidth / img.width);
+canvas.width = img.width * scale;
+canvas.height = img.height * scale;
+const ctx = canvas.getContext("2d");
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+resolve(canvas.toDataURL("image/jpeg", quality));
+};
+};
+});
+};
+
+// Ajaja Bittaa fi Suuraa Nagahee Erguu (20,000+ Galmee)
+window.submitOrderScalable = async function(orderDetails, receiptFile) {
+let receiptData = "";
+if (receiptFile) {
+receiptData = await window.compressReceiptImage(receiptFile);
+}
+await addDoc(ORDERS_COL, {
+...orderDetails,
+userId: currentUser.id,
+userName: currentUser.name,
+receiptImage: receiptData,
+status: "pending",
+createdAt: serverTimestamp()
+});
+};
+
+// Ajaja Mirkaneessuu / Haquu
+window.updateOrderScalable = async function(docId, newStatus) {
+await updateDoc(doc(ORDERS_COL, docId), {
+status: newStatus,
+reviewedAt: serverTimestamp()
+});
+};
     const defaultState = {
       adminPin: "1234",
       activeCarIndex: 0,
