@@ -1,1 +1,1007 @@
 <!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Booniko Uqub</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-main: #0b0d12;
+      --bg-card: #141821;
+      --bg-elev: #1d2230;
+      --gold: #f5b301;
+      --gold-soft: rgba(245, 179, 1, 0.14);
+      --border: #262c3d;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 90px;
+      overflow-x: hidden;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f5b301 0%, #f59e0b 100%);
+      color: #0b0d12;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .num-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 2px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid #2b3245;
+      background: #1a1f2c;
+      color: #e2e8f0;
+      transition: transform 0.08s ease;
+    }
+    .num-btn:active { transform: scale(0.94); }
+    .num-btn.selected { background: #10b981; color: #052e16; border-color: #34d399; }
+    .num-btn.pending { background: #f59e0b; color: #1f1300; border-color: #fbbf24; }
+    .num-btn.sold { background: #7f1d1d; color: #fecaca; border-color: #991b1b; opacity: 0.75; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #11151d;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      border-top: 1px solid #2b3245;
+      padding: 18px;
+    }
+    .timer-box {
+      background: #0f131b;
+      border: 1px solid #2a3142;
+      border-radius: 12px;
+      min-width: 54px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .hide-scroll::-webkit-scrollbar { display: none; }
+    .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div class="max-w-md mx-auto min-h-screen px-3.5 pt-3">
+    <!-- Top Header (Admin is completely hidden; 5-tap title to open) -->
+    <header class="flex items-center justify-between gap-2 mb-3">
+      <button id="secretBrandTap" class="flex items-center gap-2 text-left select-none focus:outline-none">
+        <div class="w-9 h-9 rounded-xl gold-gradient flex items-center justify-center font-black text-base shadow">
+          B
+        </div>
+        <div>
+          <div class="font-extrabold text-[15px] leading-tight tracking-wide text-white">Booniko Uqub</div>
+          <div id="syncBadge" class="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="syncText">Online</span>
+          </div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5">
+        <select id="langSelect" onchange="changeLang(this.value)"
+          class="bg-[#181d28] border border-[#2b3245] text-xs font-semibold rounded-lg px-2 py-1.5 text-slate-200 outline-none">
+          <option value="om">Afaan Oromo</option>
+          <option value="am">አማርኛ</option>
+          <option value="en">English</option>
+        </select>
+
+        <button onclick="openWinnersModal()" title="Latest Winners"
+          class="relative w-9 h-9 rounded-lg bg-[#181d28] border border-[#2b3245] flex items-center justify-center text-amber-400">
+          <span class="text-base">🔔</span>
+          <span id="winnerDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Vehicle Pool Switcher -->
+    <div id="carSwitcher" class="flex gap-2 overflow-x-auto hide-scroll mb-3 pb-0.5"></div>
+
+    <!-- Main Vehicle Hero Card -->
+    <div class="card overflow-hidden mb-3">
+      <div class="relative w-full h-52 bg-[#0f131b]">
+        <img id="carImage" src="" alt="Car" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#141821] via-transparent to-black/25"></div>
+        <div class="absolute top-3 left-3 bg-black/60 backdrop-blur border border-white/10 px-2.5 py-1 rounded-full text-[11px] font-bold text-amber-400">
+          ★★★★★ 5.0
+        </div>
+        <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between">
+          <div>
+            <h1 id="carTitle" class="text-xl font-black tracking-wide text-white uppercase drop-shadow">—</h1>
+            <p id="carSubtitle" class="text-xs font-semibold text-amber-300 uppercase tracking-wider">—</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5">
+        <!-- Countdown Timer -->
+        <div class="mb-3.5">
+          <div class="text-[11px] font-semibold text-amber-400 mb-2 flex items-center gap-1.5">
+            <span>⏳</span> <span data-i18n="timeLeft">Yeroo Hafe</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="timer-box">
+              <div id="cdDays" class="text-xl font-black text-amber-400 leading-none">00</div>
+              <div class="text-[10px] text-slate-400 mt-1" data-i18n="days">Guyyaa</div>
+            </div>
+            <div class="timer-box">
+              <div id="cdHours" class="text-xl font-black text-amber-400 leading-none">00</div>
+              <div class="text-[10px] text-slate-400 mt-1" data-i18n="hours">Sa'aatii</div>
+            </div>
+            <div class="timer-box">
+              <div id="cdMins" class="text-xl font-black text-amber-400 leading-none">00</div>
+              <div class="text-[10px] text-slate-400 mt-1" data-i18n="mins">Daqiiqaa</div>
+            </div>
+            <div class="timer-box">
+              <div id="cdSecs" class="text-xl font-black text-amber-400 leading-none">00</div>
+              <div class="text-[10px] text-slate-400 mt-1" data-i18n="secs">Sakondii</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mb-4">
+          <div class="flex justify-between text-xs font-semibold mb-1.5">
+            <span class="text-slate-300"><span id="soldCountText">0</span> <span data-i18n="sold">gurgurame</span></span>
+            <span class="text-amber-400"><span id="progressPct">0%</span> <span data-i18n="filled">guutame</span></span>
+          </div>
+          <div class="w-full h-2.5 bg-[#0f131b] rounded-full overflow-hidden border border-[#262c3d]">
+            <div id="progressBar" class="h-full gold-gradient rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Price & Quantity Row -->
+        <div class="flex items-center justify-between bg-[#0f131b] border border-[#262c3d] rounded-2xl p-3 mb-3">
+          <div>
+            <div class="text-[11px] text-slate-400" data-i18n="ticketPrice">Gatii Tikeetii</div>
+            <div id="ticketPriceText" class="text-xl font-black text-amber-400">0 Birr</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="changeQty(-1)" class="w-9 h-9 rounded-xl bg-[#1d2230] border border-[#2e364a] text-lg font-bold">−</button>
+            <span id="qtyValue" class="text-lg font-black w-5 text-center">1</span>
+            <button onclick="changeQty(1)" class="w-9 h-9 rounded-xl gold-gradient text-lg font-black">+</button>
+          </div>
+        </div>
+
+        <!-- Selected Numbers Preview -->
+        <div id="selectedPreviewWrap" class="hidden mb-3 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="text-xs text-slate-200 truncate">
+            <span class="text-amber-400 font-bold" data-i18n="selectedNums">Lakkoofsa Filatame:</span>
+            <span id="selectedNumsText" class="font-black ml-1"></span>
+          </div>
+          <button onclick="clearSelected()" class="text-[11px] font-bold text-rose-400 shrink-0">✕</button>
+        </div>
+
+        <!-- 3 Action Buttons (Matches Reference Design) -->
+        <button onclick="openNumberPicker()"
+          class="w-full py-3.5 px-4 rounded-xl border border-amber-400/50 bg-amber-500/10 text-amber-300 font-extrabold text-sm flex items-center justify-center gap-2 mb-2.5 active:scale-[0.98] transition">
+          <span class="w-5 h-5 rounded-full bg-amber-400 text-[#0b0d12] text-xs font-black flex items-center justify-center">1</span>
+          <span data-i18n="pickNumbers">Lakkoofsa Carraa Keessan Filadhaa</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="luckyPick()"
+            class="py-3.5 px-3 rounded-xl gold-gradient font-extrabold text-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+            <span>⚡</span> <span data-i18n="quickPick">Carraadhaan Filadhu</span>
+          </button>
+          <button onclick="openCheckout()"
+            class="py-3.5 px-3 rounded-xl bg-emerald-500 text-emerald-950 font-extrabold text-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+            <span>🎟</span> <span data-i18n="buyTicket">Tikeetii Biti</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-[#1e293b] border border-amber-400/40 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl hidden z-[90]"></div>
+  </div>
+
+  <!-- NUMBER PICKER MODAL -->
+  <div id="pickerModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-lg font-black text-white" data-i18n="pickTitle">Lakkoofsa Filadhaa</h2>
+          <p class="text-xs text-slate-400"><span id="pickerProgress">0/1</span> <span data-i18n="selected">filatame</span></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="luckyPick(true)" class="w-9 h-9 rounded-full gold-gradient font-bold text-sm">⚡</button>
+          <button onclick="closeModal('pickerModal')" class="w-9 h-9 rounded-full bg-[#1d2230] border border-[#2d3548] font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="flex flex-wrap gap-3 text-[11px] font-semibold text-slate-300 mb-3 bg-[#171c26] p-2.5 rounded-xl border border-[#262c3d]">
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-emerald-500 inline-block"></i> <span data-i18n="legSelected">Filatame</span></span>
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-amber-500 inline-block"></i> <span data-i18n="legPending">Qabame</span></span>
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-red-800 inline-block"></i> <span data-i18n="legSold">Gurgurame</span></span>
+        <span class="flex items-center gap-1.5"><i class="w-3 h-3 rounded bg-[#1a1f2c] border border-[#2b3245] inline-block"></i> <span data-i18n="legFree">Banaa</span></span>
+      </div>
+
+      <!-- Pagination / Search -->
+      <div class="flex items-center gap-2 mb-3">
+        <input id="numSearch" type="number" oninput="renderNumberGrid()" placeholder="Lakkoofsa barbaadi (fkn: 250)"
+          class="flex-1 bg-[#181d28] border border-[#2b3245] rounded-xl px-3 py-2 text-xs text-white outline-none" />
+        <select id="pageRange" onchange="renderNumberGrid()"
+          class="bg-[#181d28] border border-[#2b3245] rounded-xl px-2 py-2 text-xs text-amber-300 font-bold outline-none"></select>
+      </div>
+
+      <div id="numberGrid" class="num-grid max-h-[46vh] overflow-y-auto pr-0.5 mb-3"></div>
+
+      <button onclick="confirmPicker()" class="w-full py-3.5 rounded-xl gold-gradient font-black text-sm">
+        <span data-i18n="donePick">Mirkaneessi & Itti Fufi</span> (<span id="confirmPickCount">0</span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- 3-STEP CHECKOUT MODAL -->
+  <div id="checkoutModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h2 class="text-lg font-black text-white" data-i18n="checkoutTitle">Bittaa Xumuri</h2>
+          <p class="text-xs text-slate-400" id="stepLabel">Tarkaanfii 1 / 3</p>
+        </div>
+        <button onclick="closeModal('checkoutModal')" class="w-9 h-9 rounded-full bg-[#1d2230] border border-[#2d3548] font-bold">✕</button>
+      </div>
+
+      <!-- Progress Line -->
+      <div class="grid grid-cols-3 gap-1.5 mb-4">
+        <div id="barStep1" class="h-1.5 rounded-full bg-amber-400"></div>
+        <div id="barStep2" class="h-1.5 rounded-full bg-[#262c3d]"></div>
+        <div id="barStep3" class="h-1.5 rounded-full bg-[#262c3d]"></div>
+      </div>
+
+      <!-- Step 1: Buyer Info -->
+      <div id="checkoutStep1">
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-2xl p-3.5 mb-3">
+          <div id="sumCarName" class="text-sm font-black text-white"></div>
+          <div id="sumQtyCalc" class="text-xs text-slate-400 mt-0.5"></div>
+          <div id="sumTotalBirr" class="text-2xl font-black text-amber-400 mt-1"></div>
+          <div id="sumTicketsBadges" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <label class="block text-xs font-bold text-slate-300 mb-1" data-i18n="fullName">Maqaa Guutuu</label>
+        <input id="buyerName" type="text" placeholder="Maqaa guutuu galchaa"
+          class="w-full bg-[#181d28] border border-[#2b3245] rounded-xl px-3.5 py-3 text-sm text-white mb-3 outline-none focus:border-amber-400" />
+
+        <label class="block text-xs font-bold text-slate-300 mb-1" data-i18n="phone">Lakkoofsa Bilbilaa</label>
+        <input id="buyerPhone" type="tel" placeholder="09xxxxxxxx / 2519xxxxxxxx"
+          class="w-full bg-[#181d28] border border-[#2b3245] rounded-xl px-3.5 py-3 text-sm text-white mb-4 outline-none focus:border-amber-400" />
+
+        <button onclick="goCheckoutStep(2)" class="w-full py-3.5 rounded-xl gold-gradient font-black text-sm">
+          <span data-i18n="next">Itti Fufi</span> ›
+        </button>
+      </div>
+
+      <!-- Step 2: Payment & Screenshot -->
+      <div id="checkoutStep2" class="hidden">
+        <div class="text-xs font-bold text-slate-300 mb-2" data-i18n="payAccounts">Akkaawuntii Kaffaltii (Copy gochuuf tuqi)</div>
+        <div id="bankList" class="space-y-2 mb-3.5"></div>
+
+        <div class="text-xs font-bold text-slate-300 mb-1.5" data-i18n="uploadProof">Suuraa Nagahee Kaffaltii Galchaa</div>
+        <label class="block border-2 border-dashed border-amber-400/40 bg-amber-500/5 rounded-2xl p-4 text-center cursor-pointer mb-4">
+          <input id="proofFile" type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event)" />
+          <div id="proofPreviewWrap" class="hidden mb-2">
+            <img id="proofPreviewImg" class="max-h-36 mx-auto rounded-lg border border-amber-400/40" />
+          </div>
+          <div class="text-2xl text-amber-400 mb-1">📤</div>
+          <div id="proofLabel" class="text-xs font-bold text-amber-300" data-i18n="tapUpload">Suuraa nagahee filachuuf tuqi</div>
+        </label>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="goCheckoutStep(1)" class="py-3.5 rounded-xl bg-[#1d2230] border border-[#2e364a] font-bold text-sm" data-i18n="back">Deebi'i</button>
+          <button id="submitOrderBtn" onclick="submitOrder()" class="py-3.5 rounded-xl gold-gradient font-black text-sm" data-i18n="submitPay">Ergi & Xumuri</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Confirmation -->
+      <div id="checkoutStep3" class="hidden text-center py-4">
+        <div class="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-400 text-3xl flex items-center justify-center mx-auto mb-3">✓</div>
+        <h3 class="text-xl font-black text-white mb-1" data-i18n="orderOk">Galmeen Keessan Ergameera!</h3>
+        <p class="text-xs text-slate-400 mb-4" data-i18n="orderDesc">Erga Admin kaffaltii mirkaneesseen booda tikeetiin keessan ni qulqullaa'a.</p>
+        <div id="orderRefBox" class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 text-xs text-amber-300 font-bold mb-4"></div>
+        <button onclick="closeModal('checkoutModal')" class="w-full py-3.5 rounded-xl gold-gradient font-black text-sm" data-i18n="close">Cufi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LATEST WINNERS MODAL (Matches Reference Notifications) -->
+  <div id="winnersModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black text-white flex items-center gap-2">
+          <span>Notifications</span>
+        </h2>
+        <button onclick="closeModal('winnersModal')" class="w-9 h-9 rounded-full bg-[#1d2230] border border-[#2d3548] font-bold">✕</button>
+      </div>
+      <div class="text-sm font-extrabold text-amber-400 mb-2.5 flex items-center gap-1.5">
+        <span>🏆</span> <span data-i18n="latestWinners">Mo'attoota Dhihoo</span>
+      </div>
+      <div id="winnersList" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- HIDDEN ADMIN PIN MODAL -->
+  <div id="pinModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black text-amber-400">Admin Access</h2>
+        <button onclick="closeModal('pinModal')" class="w-9 h-9 rounded-full bg-[#1d2230] font-bold">✕</button>
+      </div>
+      <input id="adminPinInput" type="password" inputmode="numeric" placeholder="PIN galchaa"
+        class="w-full bg-[#181d28] border border-[#2b3245] rounded-xl px-4 py-3 text-center text-lg tracking-widest text-white mb-3 outline-none" />
+      <button onclick="verifyAdminPin()" class="w-full py-3 rounded-xl gold-gradient font-black text-sm">Seeni (Unlock)</button>
+    </div>
+  </div>
+
+  <!-- HIDDEN ADMIN PANEL MODAL -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-lg font-black text-amber-400">Admin Panel</h2>
+          <p class="text-[11px] text-emerald-400">Firebase Real-Time Sync</p>
+        </div>
+        <div class="flex gap-1.5">
+          <button onclick="changeAdminPin()" class="text-[11px] font-bold bg-[#1d2230] border border-amber-400/40 text-amber-300 px-2.5 py-1.5 rounded-lg">Change PIN</button>
+          <button onclick="closeModal('adminModal')" class="w-8 h-8 rounded-full bg-[#1d2230] font-bold">✕</button>
+        </div>
+      </div>
+
+      <div class="flex gap-1.5 mb-3 overflow-x-auto hide-scroll">
+        <button onclick="switchAdminTab('cars')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-black">Cars</button>
+        <button onclick="switchAdminTab('banks')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1d2230] text-slate-300">Banks</button>
+        <button onclick="switchAdminTab('orders')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1d2230] text-slate-300">Orders</button>
+        <button onclick="switchAdminTab('winners')" class="admin-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1d2230] text-slate-300">Winners</button>
+      </div>
+
+      <div id="adminTabCars"></div>
+      <div id="adminTabBanks" class="hidden"></div>
+      <div id="adminTabOrders" class="hidden"></div>
+      <div id="adminTabWinners" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD9UHeQIys2ke0h5WRfl_Z8ZpAupc_tuxs",
+      authDomain: "booniko-uqub.firebaseapp.com",
+      projectId: "booniko-uqub",
+      storageBucket: "booniko-uqub.firebasestorage.app",
+      messagingSenderId: "774973314830",
+      appId: "1:774973314830:web:3aa294eba27e6ea6b4a95f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const STATE_REF = doc(db, "booniko_app", "main_state");
+
+    // Telegram WebApp init
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try { tg.setHeaderColor("#0b0d12"); tg.setBackgroundColor("#0b0d12"); } catch (e) {}
+    }
+
+    const defaultState = {
+      adminPin: "1234",
+      activeCarIndex: 0,
+      cars: [
+        {
+          id: "car1",
+          title: "LEOPARD 8 2025 MODEL",
+          subtitle: "SILVER COLOR",
+          price: 8000,
+          totalTickets: 4000,
+          image: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=900&q=80",
+          drawDate: new Date(Date.now() + 2 * 86400000).toISOString(),
+          sold: [],
+          pending: []
+        },
+        {
+          id: "car2",
+          title: "JETOUR X70 PLUS 2024",
+          subtitle: "PEARL WHITE",
+          price: 5000,
+          totalTickets: 4000,
+          image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=900&q=80",
+          drawDate: new Date(Date.now() + 5 * 86400000).toISOString(),
+          sold: [],
+          pending: []
+        },
+        {
+          id: "car3",
+          title: "TOYOTA LAND CRUISER",
+          subtitle: "BLACK EDITION",
+          price: 10000,
+          totalTickets: 4000,
+          image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=900&q=80",
+          drawDate: new Date(Date.now() + 7 * 86400000).toISOString(),
+          sold: [],
+          pending: []
+        }
+      ],
+      banks: [
+        { name: "Telebirr", owner: "Booniko Uqub", account: "09XXXXXXXX" },
+        { name: "Commercial Bank of Ethiopia", owner: "Booniko Uqub", account: "1000XXXXXXXX" },
+        { name: "Bank of Abyssinia", owner: "Booniko Uqub", account: "XXXXXXXX" },
+        { name: "Awash Bank", owner: "Booniko Uqub", account: "XXXXXXXX" }
+      ],
+      orders: [],
+      winners: []
+    };
+
+    let state = structuredClone(defaultState);
+    let currentLang = "om";
+    let selectedNumbers = [];
+    let qty = 1;
+    let uploadedProofBase64 = "";
+
+    const I18N = {
+      om: {
+        timeLeft: "Yeroo Hafe", days: "Guyyaa", hours: "Sa'aatii", mins: "Daqiiqaa", secs: "Sakondii",
+        sold: "gurgurame", filled: "guutame", ticketPrice: "Gatii Tikeetii", selectedNums: "Lakkoofsa Filatame:",
+        pickNumbers: "Lakkoofsa Carraa Keessan Filadhaa", quickPick: "Carraadhaan Filadhu", buyTicket: "Tikeetii Biti",
+        pickTitle: "Lakkoofsa Filadhaa", selected: "filatame", legSelected: "Filatame", legPending: "Qabame",
+        legSold: "Gurgurame", legFree: "Banaa", donePick: "Mirkaneessi & Itti Fufi",
+        checkoutTitle: "Bittaa Xumuri", fullName: "Maqaa Guutuu", phone: "Lakkoofsa Bilbilaa",
+        next: "Itti Fufi", back: "Deebi'i", payAccounts: "Akkaawuntii Kaffaltii (Copy gochuuf tuqi)",
+        uploadProof: "Suuraa Nagahee Kaffaltii Galchaa", tapUpload: "Suuraa nagahee filachuuf tuqi",
+        submitPay: "Ergi & Xumuri", orderOk: "Galmeen Keessan Ergameera!",
+        orderDesc: "Erga Admin kaffaltii mirkaneesseen booda tikeetiin keessan ni qulqullaa'a.",
+        close: "Cufi", latestWinners: "Mo'attoota Dhihoo"
+      },
+      am: {
+        timeLeft: "የቀረ ጊዜ", days: "ቀናት", hours: "ሰዓት", mins: "ደቂቃ", secs: "ሰከንድ",
+        sold: "የተሸጠ", filled: "የተሞላ", ticketPrice: "የቲኬት ዋጋ", selectedNums: "የተመረጡ ቁጥሮች:",
+        pickNumbers: "የዕድል ቁጥሮችዎን ይምረጡ", quickPick: "ፈጣን ምርጫ", buyTicket: "ቲኬት ይግዙ",
+        pickTitle: "ቁጥሮችዎን ይምረጡ", selected: "ተመርጧል", legSelected: "ተመርጧል", legPending: "ተይዟል",
+        legSold: "ተሸጧል", legFree: "ይገኛል", donePick: "አረጋግጥ እና ቀጥል",
+        checkoutTitle: "ግዢውን ያጠናቅቁ", fullName: "ሙሉ ስም", phone: "ስልክ ቁጥር",
+        next: "ቀጥል", back: "ተመለስ", payAccounts: "የክፍያ ሂሳቦች (ለመቅዳት ይንኩ)",
+        uploadProof: "የክፍያ ማረጋገጫ ያስገቡ", tapUpload: "የክፍያ ማረጋገጫ ይምረጡ",
+        submitPay: "ላክ እና አጠናቅቅ", orderOk: "ትዕዛዝዎ ተልኳል!",
+        orderDesc: "አድሚን ክፍያውን እንዳረጋገጠ ቲኬትዎ ይፀድቃል።",
+        close: "ዝጋ", latestWinners: "የቅርብ ጊዜ አሸናፊዎች"
+      },
+      en: {
+        timeLeft: "Time Remaining", days: "Days", hours: "Hours", mins: "Mins", secs: "Secs",
+        sold: "sold", filled: "filled", ticketPrice: "Ticket Price", selectedNums: "Selected:",
+        pickNumbers: "Pick Lucky Numbers", quickPick: "Quick Pick", buyTicket: "Buy Ticket",
+        pickTitle: "Pick Numbers", selected: "selected", legSelected: "Selected", legPending: "Pending",
+        legSold: "Sold", legFree: "Free", donePick: "Confirm & Continue",
+        checkoutTitle: "Complete Order", fullName: "Full Name", phone: "Phone Number",
+        next: "Continue", back: "Back", payAccounts: "Payment Accounts (Tap to copy)",
+        uploadProof: "Upload Payment Screenshot", tapUpload: "Tap to upload receipt",
+        submitPay: "Submit Order", orderOk: "Order Submitted!",
+        orderDesc: "Once Admin verifies payment, your tickets will be confirmed.",
+        close: "Close", latestWinners: "Latest Winners"
+      }
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    async function saveOnline() {
+      try {
+        await setDoc(STATE_REF, state);
+      } catch (err) {
+        console.error("Save error:", err);
+        showToast("Sync error: check Firestore Rules");
+      }
+    }
+
+    async function initCloudSync() {
+      try {
+        await signInAnonymously(auth);
+      } catch (e) {
+        console.warn("Anon auth skipped:", e.message);
+      }
+      onSnapshot(STATE_REF, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          state = {
+            ...structuredClone(defaultState),
+            ...data,
+            cars: Array.isArray(data.cars) && data.cars.length ? data.cars : defaultState.cars,
+            banks: Array.isArray(data.banks) && data.banks.length ? data.banks : defaultState.banks,
+            orders: Array.isArray(data.orders) ? data.orders : [],
+            winners: Array.isArray(data.winners) ? data.winners : []
+          };
+          document.getElementById("syncText").textContent = "Online Live";
+        } else {
+          setDoc(STATE_REF, state).catch(() => {});
+        }
+        renderAll();
+      }, (err) => {
+        console.error("Snapshot error:", err);
+        document.getElementById("syncText").textContent = "Offline";
+      });
+    }
+
+    function activeCar() {
+      return state.cars[state.activeCarIndex] || state.cars[0];
+    }
+
+    function renderAll() {
+      renderSwitcher();
+      renderHero();
+      updateTimer();
+      document.getElementById("winnerDot").classList.toggle("hidden", !state.winners.length);
+      applyI18n();
+    }
+
+    function applyI18n() {
+      const d = I18N[currentLang] || I18N.om;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (d[k]) el.textContent = d[k];
+      });
+    }
+
+    window.changeLang = (lang) => {
+      currentLang = lang;
+      applyI18n();
+    };
+
+    function renderSwitcher() {
+      const wrap = document.getElementById("carSwitcher");
+      wrap.innerHTML = state.cars.map((c, idx) => {
+        const active = idx === state.activeCarIndex;
+        return `<button onclick="selectCar(${idx})" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold border transition ${
+          active ? "gold-gradient border-amber-400" : "bg-[#181d28] border-[#2b3245] text-slate-300"
+        }">${c.title.split(" ").slice(0, 2).join(" ")}</button>`;
+      }).join("");
+    }
+
+    window.selectCar = (idx) => {
+      state.activeCarIndex = idx;
+      selectedNumbers = [];
+      renderAll();
+    };
+
+    function renderHero() {
+      const car = activeCar();
+      document.getElementById("carImage").src = car.image;
+      document.getElementById("carTitle").textContent = car.title;
+      document.getElementById("carSubtitle").textContent = car.subtitle;
+      document.getElementById("ticketPriceText").textContent = `${Number(car.price).toLocaleString()} Birr`;
+      const soldCount = (car.sold?.length || 0) + (car.pending?.length || 0);
+      const total = car.totalTickets || 4000;
+      const pct = Math.min(100, Math.round((soldCount / total) * 100));
+      document.getElementById("soldCountText").textContent = soldCount.toLocaleString();
+      document.getElementById("progressPct").textContent = `${pct}%`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+      document.getElementById("qtyValue").textContent = qty;
+
+      const prevWrap = document.getElementById("selectedPreviewWrap");
+      if (selectedNumbers.length > 0) {
+        prevWrap.classList.remove("hidden");
+        document.getElementById("selectedNumsText").textContent = selectedNumbers.map(n => String(n).padStart(3, "0")).join(", ");
+      } else {
+        prevWrap.classList.add("hidden");
+      }
+    }
+
+    function updateTimer() {
+      const car = activeCar();
+      const target = new Date(car.drawDate).getTime();
+      const diff = Math.max(0, target - Date.now());
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      document.getElementById("cdDays").textContent = String(d).padStart(2, "0");
+      document.getElementById("cdHours").textContent = String(h).padStart(2, "0");
+      document.getElementById("cdMins").textContent = String(m).padStart(2, "0");
+      document.getElementById("cdSecs").textContent = String(s).padStart(2, "0");
+    }
+    setInterval(updateTimer, 1000);
+
+    window.changeQty = (delta) => {
+      qty = Math.max(1, Math.min(20, qty + delta));
+      if (selectedNumbers.length > qty) selectedNumbers = selectedNumbers.slice(0, qty);
+      renderHero();
+    };
+
+    window.clearSelected = () => { selectedNumbers = []; renderHero(); };
+
+    window.openNumberPicker = () => {
+      const car = activeCar();
+      const total = car.totalTickets || 4000;
+      const sel = document.getElementById("pageRange");
+      sel.innerHTML = "";
+      for (let start = 1; start <= total; start += 200) {
+        const end = Math.min(total, start + 199);
+        sel.innerHTML += `<option value="${start}">${start}–${end}</option>`;
+      }
+      document.getElementById("numSearch").value = "";
+      renderNumberGrid();
+      openModal("pickerModal");
+    };
+
+    window.renderNumberGrid = () => {
+      const car = activeCar();
+      const soldSet = new Set(car.sold || []);
+      const pendSet = new Set(car.pending || []);
+      const selSet = new Set(selectedNumbers);
+      const q = document.getElementById("numSearch").value.trim();
+      const total = car.totalTickets || 4000;
+
+      let nums = [];
+      if (q) {
+        const n = parseInt(q, 10);
+        if (n >= 1 && n <= total) nums = [n];
+      } else {
+        const start = parseInt(document.getElementById("pageRange").value || "1", 10);
+        const end = Math.min(total, start + 199);
+        for (let i = start; i <= end; i++) nums.push(i);
+      }
+
+      document.getElementById("numberGrid").innerHTML = nums.map(n => {
+        let cls = "num-btn";
+        let dis = "";
+        if (soldSet.has(n)) { cls += " sold"; dis = "disabled"; }
+        else if (pendSet.has(n)) { cls += " pending"; dis = "disabled"; }
+        else if (selSet.has(n)) { cls += " selected"; }
+        return `<button ${dis} onclick="toggleNum(${n})" class="${cls}">${String(n).padStart(3, "0")}</button>`;
+      }).join("");
+
+      document.getElementById("pickerProgress").textContent = `${selectedNumbers.length}/${qty}`;
+      document.getElementById("confirmPickCount").textContent = selectedNumbers.length;
+    };
+
+    window.toggleNum = (n) => {
+      const idx = selectedNumbers.indexOf(n);
+      if (idx >= 0) selectedNumbers.splice(idx, 1);
+      else {
+        if (selectedNumbers.length >= qty) {
+          showToast(`Baay'ina tikeetii ${qty} qofa filachuu dandeessa`);
+          return;
+        }
+        selectedNumbers.push(n);
+      }
+      renderNumberGrid();
+      renderHero();
+    };
+
+    window.luckyPick = (inModal = false) => {
+      const car = activeCar();
+      const total = car.totalTickets || 4000;
+      const blocked = new Set([...(car.sold || []), ...(car.pending || [])]);
+      const picks = [];
+      let tries = 0;
+      while (picks.length < qty && tries < 2000) {
+        tries++;
+        const n = Math.floor(Math.random() * total) + 1;
+        if (!blocked.has(n) && !picks.includes(n)) picks.push(n);
+      }
+      selectedNumbers = picks.sort((a, b) => a - b);
+      renderHero();
+      if (inModal) renderNumberGrid();
+      showToast(`Carraa: ${selectedNumbers.map(n => String(n).padStart(3, "0")).join(", ")}`);
+    };
+
+    window.confirmPicker = () => {
+      closeModal("pickerModal");
+      if (selectedNumbers.length > 0) openCheckout();
+    };
+
+    window.openCheckout = () => {
+      if (selectedNumbers.length === 0) luckyPick(false);
+      const car = activeCar();
+      document.getElementById("sumCarName").textContent = car.title;
+      document.getElementById("sumQtyCalc").textContent = `${selectedNumbers.length} × ${Number(car.price).toLocaleString()} Birr`;
+      document.getElementById("sumTotalBirr").textContent = `${(selectedNumbers.length * car.price).toLocaleString()} Birr`;
+      document.getElementById("sumTicketsBadges").innerHTML = selectedNumbers
+        .map(n => `<span class="px-2 py-0.5 rounded bg-amber-400 text-black text-xs font-black">#${String(n).padStart(3, "0")}</span>`).join("");
+
+      document.getElementById("bankList").innerHTML = state.banks.map(b => `
+        <button onclick="copyText('${b.account}', '${b.name}')" class="w-full text-left bg-[#181d28] border border-[#2b3245] rounded-xl p-3 flex items-center justify-between active:border-amber-400">
+          <div>
+            <div class="text-xs font-black text-white">${b.name}</div>
+            <div class="text-[11px] text-slate-400">${b.owner}</div>
+          </div>
+          <div class="text-xs font-black text-amber-400">${b.account}</div>
+        </button>`).join("");
+
+      goCheckoutStep(1);
+      openModal("checkoutModal");
+    };
+
+    window.copyText = async (txt, label) => {
+      try { await navigator.clipboard.writeText(txt); } catch (e) {}
+      showToast(`${label} copied: ${txt}`);
+    };
+
+    window.goCheckoutStep = (step) => {
+      if (step === 2) {
+        const name = document.getElementById("buyerName").value.trim();
+        const phone = document.getElementById("buyerPhone").value.trim();
+        if (!name || !phone) return showToast("Maqaa fi bilbila guutaa");
+      }
+      [1, 2, 3].forEach(s => {
+        document.getElementById(`checkoutStep${s}`).classList.toggle("hidden", s !== step);
+        document.getElementById(`barStep${s}`).className = `h-1.5 rounded-full ${s <= step ? "bg-amber-400" : "bg-[#262c3d]"}`;
+      });
+      document.getElementById("stepLabel").textContent = `Tarkaanfii ${step} / 3`;
+    };
+
+    window.handleProofUpload = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedProofBase64 = reader.result;
+        document.getElementById("proofPreviewImg").src = uploadedProofBase64;
+        document.getElementById("proofPreviewWrap").classList.remove("hidden");
+        document.getElementById("proofLabel").textContent = file.name;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.submitOrder = async () => {
+      if (!uploadedProofBase64) return showToast("Suuraa nagahee olkaa'aa");
+      const btn = document.getElementById("submitOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "Ergaa jira...";
+
+      const car = activeCar();
+      const name = document.getElementById("buyerName").value.trim();
+      const phone = document.getElementById("buyerPhone").value.trim();
+      const ref = "BN-" + Math.floor(100000 + Math.random() * 900000);
+
+      car.pending = Array.from(new Set([...(car.pending || []), ...selectedNumbers]));
+      state.orders.unshift({
+        ref,
+        carId: car.id,
+        carTitle: car.title,
+        name,
+        phone,
+        tickets: [...selectedNumbers],
+        amount: selectedNumbers.length * car.price,
+        proof: uploadedProofBase64,
+        status: "pending",
+        createdAt: new Date().toLocaleString()
+      });
+
+      await saveOnline();
+      document.getElementById("orderRefBox").textContent = `Ref: ${ref} | Tickets: ${selectedNumbers.map(n => "#" + n).join(", ")}`;
+      selectedNumbers = [];
+      uploadedProofBase64 = "";
+      btn.disabled = false;
+      btn.textContent = "Ergi & Xumuri";
+      goCheckoutStep(3);
+      renderAll();
+    };
+
+    window.openWinnersModal = () => {
+      const wrap = document.getElementById("winnersList");
+      if (!state.winners.length) {
+        wrap.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Ammaaf mo'ataan hin galmoofne.</div>`;
+      } else {
+        wrap.innerHTML = state.winners.map(w => `
+          <div class="bg-[#181d28] border border-amber-400/30 rounded-2xl p-3.5">
+            <div class="flex justify-between items-start mb-2.5">
+              <div>
+                <div class="text-sm font-black text-white">👤 ${w.name}</div>
+                <div class="text-xs text-amber-300 font-semibold">📞 ${w.phone}</div>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">🏆</div>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="bg-[#11151d] p-2 rounded-lg"><span class="text-slate-400">Lottery:</span> <span class="text-emerald-400 font-bold ml-1">${w.lottery}</span></div>
+              <div class="bg-[#11151d] p-2 rounded-lg"><span class="text-slate-400">Winning Ticket:</span> <span class="text-amber-400 font-black ml-1">#${w.ticket}</span></div>
+              <div class="bg-[#11151d] p-2 rounded-lg"><span class="text-slate-400">Prize:</span> <span class="text-white font-bold ml-1">${w.prize}</span></div>
+              <div class="text-[10px] text-slate-400 pt-1">🕒 ${w.date}</div>
+            </div>
+          </div>`).join("");
+      }
+      openModal("winnersModal");
+    };
+
+    // Secret Admin unlock (5-tap logo OR ?admin=1)
+    let tapCount = 0;
+    let tapTimer = null;
+    document.getElementById("secretBrandTap").addEventListener("click", () => {
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        openModal("pinModal");
+      }
+    });
+    if (new URLSearchParams(location.search).get("admin") === "1") {
+      setTimeout(() => openModal("pinModal"), 400);
+    }
+
+    window.verifyAdminPin = () => {
+      const val = document.getElementById("adminPinInput").value.trim();
+      if (val === String(state.adminPin || "1234")) {
+        document.getElementById("adminPinInput").value = "";
+        closeModal("pinModal");
+        switchAdminTab("cars");
+        openModal("adminModal");
+      } else {
+        showToast("PIN dogoggora!");
+      }
+    };
+
+    window.changeAdminPin = async () => {
+      const np = prompt("PIN haaraa galchaa:");
+      if (!np || np.length < 4) return showToast("PIN yoo xiqqaate lakkoofsa 4 ta'uu qaba");
+      state.adminPin = np;
+      await saveOnline();
+      showToast("PIN jijjiirameera!");
+    };
+
+    window.switchAdminTab = (tab) => {
+      ["cars", "banks", "orders", "winners"].forEach(t => {
+        document.getElementById(`adminTab${t[0].toUpperCase() + t.slice(1)}`).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "cars") renderAdminCars();
+      if (tab === "banks") renderAdminBanks();
+      if (tab === "orders") renderAdminOrders();
+      if (tab === "winners") renderAdminWinners();
+    };
+
+    function renderAdminCars() {
+      const wrap = document.getElementById("adminTabCars");
+      wrap.innerHTML = state.cars.map((c, i) => `
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5 space-y-2">
+          <div class="text-xs font-black text-amber-400">Car ${i + 1}</div>
+          <input id="acTitle${i}" value="${c.title}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Title" />
+          <input id="acSub${i}" value="${c.subtitle}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Subtitle / Color" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="acPrice${i}" type="number" value="${c.price}" class="bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Price" />
+            <input id="acTotal${i}" type="number" value="${c.totalTickets}" class="bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Total Tickets" />
+          </div>
+          <input id="acImg${i}" value="${c.image}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Image URL" />
+        </div>`).join("") + `<button onclick="saveAdminCars()" class="w-full py-3 rounded-xl gold-gradient font-black text-xs">Save Cars Online</button>`;
+    }
+
+    window.saveAdminCars = async () => {
+      state.cars.forEach((c, i) => {
+        c.title = document.getElementById(`acTitle${i}`).value.trim() || c.title;
+        c.subtitle = document.getElementById(`acSub${i}`).value.trim() || c.subtitle;
+        c.price = Number(document.getElementById(`acPrice${i}`).value) || c.price;
+        c.totalTickets = Number(document.getElementById(`acTotal${i}`).value) || c.totalTickets;
+        c.image = document.getElementById(`acImg${i}`).value.trim() || c.image;
+      });
+      await saveOnline();
+      showToast("Konkolaatonni Online olkaa'amaniiru!");
+    };
+
+    function renderAdminBanks() {
+      const wrap = document.getElementById("adminTabBanks");
+      wrap.innerHTML = state.banks.map((b, i) => `
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-2.5 mb-2 space-y-1.5">
+          <input id="abName${i}" value="${b.name}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Bank Name" />
+          <input id="abOwner${i}" value="${b.owner}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Owner" />
+          <input id="abAcc${i}" value="${b.account}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs" placeholder="Account" />
+        </div>`).join("") + `<button onclick="saveAdminBanks()" class="w-full py-3 rounded-xl gold-gradient font-black text-xs">Save Banks Online</button>`;
+    }
+
+    window.saveAdminBanks = async () => {
+      state.banks.forEach((b, i) => {
+        b.name = document.getElementById(`abName${i}`).value.trim();
+        b.owner = document.getElementById(`abOwner${i}`).value.trim();
+        b.account = document.getElementById(`abAcc${i}`).value.trim();
+      });
+      await saveOnline();
+      showToast("Akkaawuntiin Baankii Online olkaa'ameera!");
+    };
+
+    function renderAdminOrders() {
+      const wrap = document.getElementById("adminTabOrders");
+      if (!state.orders.length) { wrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">Ajajni hin jiru.</div>`; return; }
+      wrap.innerHTML = state.orders.map((o, i) => `
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5 text-xs">
+          <div class="flex justify-between font-bold text-white"><span>${o.name}</span><span class="text-amber-400">${o.amount.toLocaleString()} Br</span></div>
+          <div class="text-slate-400">${o.phone} | ${o.carTitle}</div>
+          <div class="text-emerald-400 font-bold my-1">Tickets: ${o.tickets.join(", ")} | ${o.status.toUpperCase()}</div>
+          ${o.proof ? `<img src="${o.proof}" class="max-h-32 rounded-lg my-1.5 border border-[#2b3245]" />` : ""}
+          ${o.status === "pending" ? `
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <button onclick="approveOrder(${i})" class="py-2 rounded-lg bg-emerald-500 text-black font-black">Approve</button>
+              <button onclick="rejectOrder(${i})" class="py-2 rounded-lg bg-rose-600 text-white font-black">Reject</button>
+            </div>` : ""}
+        </div>`).join("");
+    }
+
+    window.approveOrder = async (i) => {
+      const o = state.orders[i];
+      const car = state.cars.find(c => c.id === o.carId);
+      if (car) {
+        car.pending = (car.pending || []).filter(n => !o.tickets.includes(n));
+        car.sold = Array.from(new Set([...(car.sold || []), ...o.tickets]));
+      }
+      o.status = "approved";
+      await saveOnline();
+      renderAdminOrders();
+      showToast("Approved!");
+    };
+
+    window.rejectOrder = async (i) => {
+      const o = state.orders[i];
+      const car = state.cars.find(c => c.id === o.carId);
+      if (car) car.pending = (car.pending || []).filter(n => !o.tickets.includes(n));
+      o.status = "rejected";
+      await saveOnline();
+      renderAdminOrders();
+      showToast("Rejected!");
+    };
+
+    function renderAdminWinners() {
+      const wrap = document.getElementById("adminTabWinners");
+      wrap.innerHTML = `
+        <div class="space-y-2 bg-[#181d28] border border-[#2b3245] rounded-xl p-3">
+          <input id="wName" placeholder="Maqaa Mo'ataa" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs" />
+          <input id="wPhone" placeholder="Bilbila Mo'ataa" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs" />
+          <input id="wLottery" placeholder="Maqaa Uqub/Lottery" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs" />
+          <input id="wTicket" placeholder="Lakkoofsa Tikeetii (fkn: 2112)" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs" />
+          <input id="wPrize" placeholder="Badhaasa (fkn: Leopard 8)" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs" />
+          <button onclick="addWinner()" class="w-full py-2.5 rounded-xl gold-gradient font-black text-xs">Add Winner Online</button>
+        </div>`;
+    }
+
+    window.addWinner = async () => {
+      state.winners.unshift({
+        name: document.getElementById("wName").value.trim(),
+        phone: document.getElementById("wPhone").value.trim(),
+        lottery: document.getElementById("wLottery").value.trim(),
+        ticket: document.getElementById("wTicket").value.trim(),
+        prize: document.getElementById("wPrize").value.trim(),
+        date: new Date().toLocaleString()
+      });
+      await saveOnline();
+      showToast("Mo'ataan Online galmaa'eera!");
+    };
+
+    window.openModal = (id) => document.getElementById(id).classList.add("open");
+    window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+
+    initCloudSync();
+  </script>
+</body>
+</html>
