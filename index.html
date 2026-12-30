@@ -315,14 +315,41 @@
         <div id="bankList" class="space-y-2 mb-3.5"></div>
 
         <div class="text-xs font-bold text-slate-300 mb-1.5" data-i18n="uploadProof">Suuraa Nagahee Kaffaltii Galchaa</div>
-        <label class="block border-2 border-dashed border-amber-400/40 bg-amber-500/5 rounded-2xl p-4 text-center cursor-pointer mb-4">
-          <input id="proofFile" type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event)" />
-          <div id="proofPreviewWrap" class="hidden mb-2">
-            <img id="proofPreviewImg" class="max-h-36 mx-auto rounded-lg border border-amber-400/40" />
+        <div class="bg-[#181d28] border border-amber-400/35 rounded-2xl p-3.5 mb-4">
+          <input id="proofFile" type="file" accept="image/*,.heic,.heif" class="hidden" onchange="handleProofUpload(event)" />
+          <input id="cameraFile" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleProofUpload(event)" />
+
+          <div id="proofPreviewWrap" class="hidden mb-3 text-center">
+            <img id="proofPreviewImg" onclick="openPreviewReceiptModal()" title="Guddisuuf tuqi"
+              class="max-h-36 mx-auto rounded-lg border border-amber-400/40 cursor-zoom-in" />
+            <div class="mt-2 flex items-center justify-center gap-1.5 flex-wrap">
+              <span id="proofMetaBadge"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#11151d] border border-[#2e364a] text-slate-200 text-[11px] font-bold max-w-[220px] truncate">
+                —
+              </span>
+              <button type="button" onclick="clearProofUpload()"
+                class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-extrabold shrink-0">
+                <span>🗑</span> Haqi
+              </button>
+            </div>
           </div>
-          <div class="text-2xl text-amber-400 mb-1">📤</div>
-          <div id="proofLabel" class="text-xs font-bold text-amber-300" data-i18n="tapUpload">Suuraa nagahee filachuuf tuqi</div>
-        </label>
+
+          <div class="grid grid-cols-2 gap-2 mb-2.5">
+            <button type="button" onclick="document.getElementById('proofFile').click()"
+              class="py-2.5 px-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
+              <span>🖼</span> Galarii
+            </button>
+            <button type="button" onclick="document.getElementById('cameraFile').click()"
+              class="py-2.5 px-3 rounded-xl bg-[#11151d] border border-[#2e364a] text-slate-200 text-xs font-extrabold flex items-center justify-center gap-1.5">
+              <span>📷</span> Kaameraa
+            </button>
+          </div>
+
+          <div id="proofLabel" class="text-xs font-bold text-amber-300 text-center" data-i18n="tapUpload">Suuraa nagahee filachuuf tuqi</div>
+          <div id="proofSizeWarning" class="text-[11px] font-semibold text-slate-400 text-center mt-1">
+            Max 5MB (MB 5 ol hin ta'in)
+          </div>
+        </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <button onclick="goCheckoutStep(1)" class="py-3.5 rounded-xl bg-[#1d2230] border border-[#2e364a] font-bold text-sm" data-i18n="back">Deebi'i</button>
@@ -421,7 +448,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import { getFirestore, doc, collection, onSnapshot, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { getFirestore, doc, collection, onSnapshot, setDoc, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD9UHeQIys2ke0h5WRfl_Z8ZpAupc_tuxs",
@@ -435,6 +462,7 @@
     const MAX_RECEIPT_VAULT = 15000;
     const MAX_TICKETS = 2700;
     const PAGE_SIZE = 500;
+    const MAX_PROOF_BYTES = 5 * 1024 * 1024; // 5MB
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -644,66 +672,77 @@
       document.getElementById("carTitle").textContent = car.title;
       document.getElementById("carSubtitle").textContent = car.subtitle;
       document.getElementById("ticketPriceText").textContent = `${Number(car.price).toLocaleString()} Birr`;
-      const soldCount = (car.sold?.length || 0) + (car.pending?.length || 0);
-      const total = MAX_TICKETS;
+
+      const soldCount = (car.sold || []).length;
+      const total = car.totalTickets || MAX_TICKETS;
       const pct = Math.min(100, Math.round((soldCount / total) * 100));
       document.getElementById("soldCountText").textContent = `${soldCount} / ${total}`;
       document.getElementById("progressPct").textContent = `${pct}%`;
       document.getElementById("progressBar").style.width = `${pct}%`;
-      document.getElementById("qtyValue").textContent = qty;
 
-      const wrap = document.getElementById("selectedPreviewWrap");
+      document.getElementById("qtyValue").textContent = qty;
+      const prevWrap = document.getElementById("selectedPreviewWrap");
       if (selectedNumbers.length > 0) {
-        wrap.classList.remove("hidden");
+        prevWrap.classList.remove("hidden");
         document.getElementById("selectedNumsText").textContent = selectedNumbers.sort((a, b) => a - b).join(", ");
       } else {
-        wrap.classList.add("hidden");
+        prevWrap.classList.add("hidden");
       }
     }
 
     function updateTimer() {
       const car = activeCar();
-      const diff = Math.max(0, new Date(car.drawDate).getTime() - Date.now());
-      const days = Math.floor(diff / 86400000);
-      const hours = Math.floor((diff % 86400000) / 3600000);
-      const mins = Math.floor((diff % 3600000) / 60000);
-      const secs = Math.floor((diff % 60000) / 1000);
-      document.getElementById("cdDays").textContent = String(days).padStart(2, "0");
-      document.getElementById("cdHours").textContent = String(hours).padStart(2, "0");
-      document.getElementById("cdMins").textContent = String(mins).padStart(2, "0");
-      document.getElementById("cdSecs").textContent = String(secs).padStart(2, "0");
+      const target = new Date(car.drawDate).getTime();
+      const diff = Math.max(0, target - Date.now());
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      document.getElementById("cdDays").textContent = String(d).padStart(2, "0");
+      document.getElementById("cdHours").textContent = String(h).padStart(2, "0");
+      document.getElementById("cdMins").textContent = String(m).padStart(2, "0");
+      document.getElementById("cdSecs").textContent = String(s).padStart(2, "0");
     }
     setInterval(updateTimer, 1000);
 
     window.changeQty = (delta) => {
-      qty = Math.max(1, Math.min(10, qty + delta));
+      qty = Math.max(1, Math.min(50, qty + delta));
       if (selectedNumbers.length > qty) selectedNumbers = selectedNumbers.slice(0, qty);
       renderHero();
     };
 
-    window.clearSelected = () => {
-      selectedNumbers = [];
-      renderHero();
-      if (document.getElementById("pickerModal").classList.contains("open")) renderNumberGrid();
+    window.clearSelected = () => { selectedNumbers = []; renderHero(); };
+
+    window.openModal = (id) => document.getElementById(id)?.classList.add("open");
+    window.closeModal = (id) => {
+      document.getElementById(id)?.classList.remove("open");
+      if (id === "receiptViewerModal") {
+        receiptZoomed = false;
+        const img = document.getElementById("fullReceiptImg");
+        if (img) {
+          img.style.transform = "scale(1)";
+          img.src = "";
+        }
+        const zoomBtn = document.getElementById("zoomReceiptBtn");
+        if (zoomBtn) zoomBtn.textContent = "🔍 Guddisi";
+      }
     };
 
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
-    window.closeModal = (id) => { document.getElementById(id).classList.remove("open"); };
-
-    function initPageRange() {
+    // NUMBER PICKER
+    function initPageRanges() {
       const sel = document.getElementById("pageRange");
-      const prev = sel.value;
-      let html = "";
+      sel.innerHTML = "";
       for (let start = 1; start <= MAX_TICKETS; start += PAGE_SIZE) {
-        const end = Math.min(start + PAGE_SIZE - 1, MAX_TICKETS);
-        html += `<option value="${start}-${end}">${start} - ${end}</option>`;
+        const end = Math.min(MAX_TICKETS, start + PAGE_SIZE - 1);
+        const opt = document.createElement("option");
+        opt.value = `${start}-${end}`;
+        opt.textContent = `${start} - ${end}`;
+        sel.appendChild(opt);
       }
-      sel.innerHTML = html;
-      if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
     }
 
     window.openNumberPicker = () => {
-      initPageRange();
+      if (!document.getElementById("pageRange").options.length) initPageRanges();
       renderNumberGrid();
       openModal("pickerModal");
     };
@@ -713,15 +752,16 @@
       const soldSet = new Set(car.sold || []);
       const pendingSet = new Set(car.pending || []);
       const searchVal = document.getElementById("numSearch").value.trim();
-      const rangeVal = document.getElementById("pageRange").value || `1-${PAGE_SIZE}`;
-      const [startR, endR] = rangeVal.split("-").map(Number);
+      const rangeVal = (document.getElementById("pageRange").value || `1-${PAGE_SIZE}`).split("-");
+      const start = parseInt(rangeVal[0], 10);
+      const end = parseInt(rangeVal[1], 10);
 
       let nums = [];
       if (searchVal) {
-        const n = Number(searchVal);
+        const n = parseInt(searchVal, 10);
         if (n >= 1 && n <= MAX_TICKETS) nums = [n];
       } else {
-        for (let i = startR; i <= Math.min(endR, MAX_TICKETS); i++) nums.push(i);
+        for (let i = start; i <= end; i++) nums.push(i);
       }
 
       const grid = document.getElementById("numberGrid");
@@ -731,7 +771,7 @@
         if (soldSet.has(n)) { cls += " sold"; disabled = "disabled"; }
         else if (pendingSet.has(n)) { cls += " pending"; disabled = "disabled"; }
         else if (selectedNumbers.includes(n)) { cls += " selected"; }
-        return `<button class="${cls}" ${disabled} onclick="toggleNumber(${n})">${n}</button>`;
+        return `<button ${disabled} onclick="toggleNumber(${n})" class="${cls}">${n}</button>`;
       }).join("");
 
       document.getElementById("pickerProgress").textContent = `${selectedNumbers.length}/${qty}`;
@@ -743,80 +783,76 @@
         selectedNumbers = selectedNumbers.filter(x => x !== n);
       } else {
         if (selectedNumbers.length >= qty) {
-          qty = selectedNumbers.length + 1;
+          showToast(`Hanguma ${qty} qofa filachuu dandeessu`);
+          return;
         }
         selectedNumbers.push(n);
       }
       renderNumberGrid();
-      renderHero();
     };
 
-    window.luckyPick = (fromPicker = false) => {
+    window.luckyPick = (fromModal = false) => {
       const car = activeCar();
-      const taken = new Set([...(car.sold || []), ...(car.pending || [])]);
+      const blocked = new Set([...(car.sold || []), ...(car.pending || [])]);
       const free = [];
       for (let i = 1; i <= MAX_TICKETS; i++) {
-        if (!taken.has(i)) free.push(i);
+        if (!blocked.has(i)) free.push(i);
       }
       if (free.length < qty) {
-        showToast("Lakkoofsi gahaan hin jiru!");
+        showToast("Lakkoofsi banaa gahaa hin jiru");
         return;
       }
-      const picked = [];
-      while (picked.length < qty) {
+      selectedNumbers = [];
+      while (selectedNumbers.length < qty) {
         const idx = Math.floor(Math.random() * free.length);
-        picked.push(free.splice(idx, 1)[0]);
+        selectedNumbers.push(free.splice(idx, 1)[0]);
       }
-      selectedNumbers = picked.sort((a, b) => a - b);
       renderHero();
-      if (fromPicker) renderNumberGrid();
-      showToast(`Filatame: ${selectedNumbers.join(", ")}`);
+      if (fromModal) renderNumberGrid();
+      showToast(`Carraan filatame: ${selectedNumbers.join(", ")}`);
     };
 
     window.confirmPicker = () => {
-      if (selectedNumbers.length === 0) {
-        showToast("Maaloo yoo xiqqaate lakkoofsa 1 filadhaa");
-        return;
-      }
+      renderHero();
       closeModal("pickerModal");
-      openCheckout();
     };
 
-    // --- 3-STEP CHECKOUT ---
+    // CHECKOUT
     window.openCheckout = () => {
-      if (selectedNumbers.length === 0) {
-        showToast("Maaloo dura lakkoofsa carraa filadhaa!");
+      if (selectedNumbers.length < qty) {
+        showToast(`Maaloo lakkoofsa ${qty} filadhaa`);
+        openNumberPicker();
         return;
       }
       const car = activeCar();
-      const total = selectedNumbers.length * Number(car.price);
       document.getElementById("sumCarName").textContent = car.title;
       document.getElementById("sumQtyCalc").textContent = `${selectedNumbers.length} x ${Number(car.price).toLocaleString()} Birr`;
-      document.getElementById("sumTotalBirr").textContent = `${total.toLocaleString()} Birr`;
+      document.getElementById("sumTotalBirr").textContent = `${(selectedNumbers.length * Number(car.price)).toLocaleString()} Birr`;
       document.getElementById("sumTicketsBadges").innerHTML = selectedNumbers.map(n =>
-        `<span class="px-2 py-0.5 rounded bg-amber-400 text-black text-xs font-black">#${n}</span>`
+        `<span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-black">#${n}</span>`
       ).join("");
+
+      renderBanks();
       goCheckoutStep(1);
       openModal("checkoutModal");
     };
 
-    window.goCheckoutStep = (step) => {
-      if (step === 2) {
-        const name = document.getElementById("buyerName").value.trim();
-        const phone = document.getElementById("buyerPhone").value.trim();
-        if (!name || !phone) {
-          showToast("Maqaa fi lakkoofsa bilbilaa guutaa!");
-          return;
-        }
-        renderBankList();
-      }
-      document.getElementById("checkoutStep1").classList.toggle("hidden", step !== 1);
-      document.getElementById("checkoutStep2").classList.toggle("hidden", step !== 2);
-      document.getElementById("checkoutStep3").classList.toggle("hidden", step !== 3);
-      document.getElementById("stepLabel").textContent = `Tarkaanfii ${step} / 3`;
-      document.getElementById("barStep1").className = `h-1.5 rounded-full ${step >= 1 ? "bg-amber-400" : "bg-[#262c3d]"}`;
-      document.getElementById("barStep2").className = `h-1.5 rounded-full ${step >= 2 ? "bg-amber-400" : "bg-[#262c3d]"}`;
-      document.getElementById("barStep3").className = `h-1.5 rounded-full ${step >= 3 ? "bg-amber-400" : "bg-[#262c3d]"}`;
+    function renderBanks() {
+      const wrap = document.getElementById("bankList");
+      wrap.innerHTML = state.banks.map(b => `
+        <button onclick="copyBank('${b.account}')" class="w-full text-left bg-[#181d28] border border-[#2b3245] hover:border-amber-400/50 rounded-xl p-3 flex items-center justify-between transition">
+          <div>
+            <div class="text-xs font-black text-amber-400">${b.name}</div>
+            <div class="text-[11px] text-slate-400">${b.owner}</div>
+          </div>
+          <div class="text-xs font-black text-white bg-[#0f131b] px-2.5 py-1.5 rounded-lg border border-[#2b3245]">${b.account}</div>
+        </button>
+      `).join("");
+    }
+
+    window.copyBank = (acc) => {
+      navigator.clipboard?.writeText(acc);
+      showToast(`Copied: ${acc}`);
     };
 
     window.checkReceiptDuplicate = () => {
@@ -824,131 +860,236 @@
       const msg = document.getElementById("receiptStatusMsg");
       if (!ref) { msg.textContent = ""; return; }
       if ((state.usedReceiptRefs || []).includes(ref)) {
-        msg.textContent = "⚠️ Nagaheen kun kanaan dura itti fayyadamameera!";
+        msg.textContent = "⚠️ Nagaheen kun kanaan dura fayyadameera!";
         msg.className = "text-[11px] font-bold mb-4 text-rose-400";
       } else {
-        msg.textContent = "✅ Nagaheen haaraa dha.";
+        msg.textContent = "✅ Nagahee haaraa dha";
         msg.className = "text-[11px] font-bold mb-4 text-emerald-400";
       }
     };
 
-    function renderBankList() {
-      document.getElementById("bankList").innerHTML = state.banks.map(b => `
-        <button onclick="copyText('${b.account}')" class="w-full text-left bg-[#181d28] border border-[#2b3245] rounded-xl p-3 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-black text-amber-400">${b.name}</div>
-            <div class="text-[11px] text-slate-400">${b.owner}</div>
-          </div>
-          <div class="text-xs font-mono font-bold text-white bg-[#0f131b] px-2.5 py-1.5 rounded-lg border border-[#262c3d]">${b.account}</div>
-        </button>
-      `).join("");
+    window.goCheckoutStep = (step) => {
+      if (step === 2) {
+        const name = document.getElementById("buyerName").value.trim();
+        const phone = document.getElementById("buyerPhone").value.trim();
+        const ref = document.getElementById("receiptRefInput").value.trim().toUpperCase();
+        if (!name || !phone) { showToast("Maqaa fi bilbila galchaa"); return; }
+        if (ref && (state.usedReceiptRefs || []).includes(ref)) { showToast("Nagaheen kun irra deebi'ameera!"); return; }
+      }
+      [1, 2, 3].forEach(i => {
+        document.getElementById(`checkoutStep${i}`).classList.toggle("hidden", i !== step);
+        document.getElementById(`barStep${i}`).className = `h-1.5 rounded-full ${i <= step ? "bg-amber-400" : "bg-[#262c3d]"}`;
+      });
+      document.getElementById("stepLabel").textContent = `Tarkaanfii ${step} / 3`;
+    };
+
+    function compressImageDataUrl(dataUrl, maxWidth = 1280, quality = 0.78) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
     }
 
-    window.copyText = (txt) => {
-      navigator.clipboard?.writeText(txt);
-      showToast(`Copy ta'e: ${txt}`);
-    };
-
-    window.handleProofUpload = async (ev) => {
-      const file = ev.target.files?.[0];
+    window.handleProofUpload = (e) => {
+      const file = e.target.files?.[0];
       if (!file) return;
+
+      const warnEl = document.getElementById("proofSizeWarning");
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+
+      if (file.size > MAX_PROOF_BYTES) {
+        uploadedProofBase64 = "";
+        proofHash = "";
+        document.getElementById("proofPreviewWrap").classList.add("hidden");
+        document.getElementById("proofLabel").textContent = I18N[currentLang].tapUpload;
+        if (warnEl) {
+          warnEl.textContent = `⚠️ Faayiliin ${sizeMB} MB dha — max 5MB qofa hayyamama!`;
+          warnEl.className = "text-[11px] font-bold text-rose-400 text-center mt-1";
+        }
+        showToast("Suuraan 5MB ol ta'e hin hayyamamu!");
+        e.target.value = "";
+        return;
+      }
+
+      if (warnEl) {
+        warnEl.textContent = `✅ Guddina faayilii: ${sizeMB} MB (Max 5MB)`;
+        warnEl.className = "text-[11px] font-semibold text-emerald-400 text-center mt-1";
+      }
+
+      showToast("Suuraan fe'amaa jira...");
       const reader = new FileReader();
-      reader.onload = async (e) => {
-        uploadedProofBase64 = e.target.result;
-        proofHash = await sha256(uploadedProofBase64);
-        document.getElementById("proofPreviewImg").src = uploadedProofBase64;
-        document.getElementById("proofPreviewWrap").classList.remove("hidden");
-        document.getElementById("proofLabel").textContent = file.name;
+      reader.onload = async (ev) => {
+        try {
+          const rawBase64 = ev.target.result;
+          uploadedProofBase64 = await compressImageDataUrl(rawBase64);
+          proofHash = await sha256(uploadedProofBase64);
+
+          document.getElementById("proofPreviewImg").src = uploadedProofBase64;
+          document.getElementById("proofPreviewWrap").classList.remove("hidden");
+          document.getElementById("proofLabel").textContent = file.name;
+
+          const metaBadge = document.getElementById("proofMetaBadge");
+          if (metaBadge) {
+            metaBadge.textContent = `${file.name} • ${sizeMB} MB`;
+            metaBadge.title = `${file.name} (${sizeMB} MB)`;
+          }
+          showToast("Suuraan nagahee qophaa'eera");
+        } catch (err) {
+          console.error("Upload error:", err);
+          showToast("Suuraa dubbisuu irratti dogoggorri uumame");
+        }
       };
       reader.readAsDataURL(file);
+      e.target.value = "";
     };
 
-    window.submitOrder = async () => {
-      const ref = document.getElementById("receiptRefInput").value.trim().toUpperCase();
-      if (!ref) { showToast("Lakkoofsa nagahee (FT/Ref) galchaa!"); return; }
-      if ((state.usedReceiptRefs || []).includes(ref)) {
-        showToast("Nagaheen kun kanaan dura itti fayyadamameera!");
-        return;
-      }
-      if (!uploadedProofBase64) {
-        showToast("Suuraa nagahee kaffaltii ol-kaa'aa!");
-        return;
-      }
-
-      const btn = document.getElementById("submitOrderBtn");
-      btn.disabled = true;
-      btn.textContent = "Ergaa jira...";
-
-      const car = activeCar();
-      const orderId = "ORD-" + Date.now().toString().slice(-6);
-      const newOrder = {
-        id: orderId,
-        carId: car.id,
-        carTitle: car.title,
-        tickets: [...selectedNumbers],
-        total: selectedNumbers.length * Number(car.price),
-        buyerName: document.getElementById("buyerName").value.trim(),
-        buyerPhone: document.getElementById("buyerPhone").value.trim(),
-        receiptRef: ref,
-        proofHash,
-        proofBase64: uploadedProofBase64,
-        status: "pending",
-        createdAt: new Date().toISOString()
-      };
-
-      car.pending = Array.from(new Set([...(car.pending || []), ...selectedNumbers]));
-      state.orders.unshift(newOrder);
-      state.usedReceiptRefs = Array.from(new Set([...(state.usedReceiptRefs || []), ref]));
-
-      await saveOnline();
-      try {
-        await setDoc(doc(VAULT_COL, orderId), { ref, proofHash, createdAt: newOrder.createdAt });
-      } catch (e) {}
-
-      document.getElementById("orderRefBox").textContent = `Order ID: ${orderId} | Ref: ${ref}`;
-      selectedNumbers = [];
+    window.clearProofUpload = (notify = true) => {
       uploadedProofBase64 = "";
-      document.getElementById("proofPreviewWrap").classList.add("hidden");
-      document.getElementById("receiptRefInput").value = "";
-      btn.disabled = false;
-      btn.textContent = I18N[currentLang].submitPay;
-      renderAll();
-      goCheckoutStep(3);
+      proofHash = "";
+
+      const proofInput = document.getElementById("proofFile");
+      const cameraInput = document.getElementById("cameraFile");
+      if (proofInput) proofInput.value = "";
+      if (cameraInput) cameraInput.value = "";
+
+      const previewImg = document.getElementById("proofPreviewImg");
+      if (previewImg) previewImg.src = "";
+
+      document.getElementById("proofPreviewWrap")?.classList.add("hidden");
+      document.getElementById("proofLabel").textContent = I18N[currentLang]?.tapUpload || "Suuraa nagahee filachuuf tuqi";
+
+      const metaBadge = document.getElementById("proofMetaBadge");
+      if (metaBadge) {
+        metaBadge.textContent = "—";
+        metaBadge.removeAttribute("title");
+      }
+
+      const warnEl = document.getElementById("proofSizeWarning");
+      if (warnEl) {
+        warnEl.textContent = "Max 5MB (MB 5 ol hin ta'in)";
+        warnEl.className = "text-[11px] font-semibold text-slate-400 text-center mt-1";
+      }
+
+      if (notify) showToast("Suuraan nagahee haqameera");
     };
 
-    // --- RECEIPT VIEWER ---
-    window.viewFullReceipt = (base64) => {
+    window.openPreviewReceiptModal = () => {
+      if (!uploadedProofBase64) {
+        showToast("Suuraan nagahee hin filatamne");
+        return;
+      }
       receiptZoomed = false;
       const img = document.getElementById("fullReceiptImg");
-      img.src = base64;
       img.style.transform = "scale(1)";
+      img.src = uploadedProofBase64;
+      document.getElementById("zoomReceiptBtn").textContent = "🔍 Guddisi";
       openModal("receiptViewerModal");
     };
 
-    window.toggleReceiptZoom = () => {
-      receiptZoomed = !receiptZoomed;
-      document.getElementById("fullReceiptImg").style.transform = receiptZoomed ? "scale(2)" : "scale(1)";
-      document.getElementById("zoomReceiptBtn").textContent = receiptZoomed ? "🔎 Xiqqeessi" : "🔍 Guddisi";
+    window.submitOrder = async () => {
+      if (!uploadedProofBase64) { showToast("Suuraa nagahee galchaa"); return; }
+      const car = activeCar();
+      const name = document.getElementById("buyerName").value.trim();
+      const phone = document.getElementById("buyerPhone").value.trim();
+      const ref = document.getElementById("receiptRefInput").value.trim().toUpperCase() || ("REF" + Date.now());
+      const orderId = "ORD-" + Date.now();
+
+      const btn = document.getElementById("submitOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "Ergamaa jira...";
+
+      try {
+        await setDoc(doc(VAULT_COL, orderId), {
+          orderId, ref, hash: proofHash, proof: uploadedProofBase64, createdAt: new Date().toISOString()
+        });
+
+        car.pending = Array.from(new Set([...(car.pending || []), ...selectedNumbers]));
+        state.usedReceiptRefs = Array.from(new Set([...(state.usedReceiptRefs || []), ref]));
+        state.orders.unshift({
+          id: orderId,
+          carId: car.id,
+          carTitle: car.title,
+          name,
+          phone,
+          tickets: [...selectedNumbers],
+          amount: selectedNumbers.length * Number(car.price),
+          receiptRef: ref,
+          proofHash,
+          status: "pending",
+          createdAt: new Date().toISOString()
+        });
+
+        await saveOnline();
+        document.getElementById("orderRefBox").textContent = `Order ID: ${orderId} | Tickets: ${selectedNumbers.join(", ")}`;
+        selectedNumbers = [];
+        clearProofUpload(false);
+        goCheckoutStep(3);
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        showToast("Erguu irratti dogoggorri uumame");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = I18N[currentLang].submitPay;
+      }
     };
 
-    // --- WINNERS MODAL ---
+    // WINNERS MODAL
     window.openWinnersModal = () => {
       const wrap = document.getElementById("winnersList");
       if (!state.winners.length) {
-        wrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Mo'attoonni ammaaf hin galmoofne.</div>`;
+        wrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Mo'attoonni hanga ammaatti hin galmoofne.</div>`;
       } else {
         wrap.innerHTML = state.winners.map(w => `
           <div class="bg-[#181d28] border border-amber-400/30 rounded-xl p-3">
-            <div class="text-xs font-black text-amber-400">${w.carTitle}</div>
-            <div class="text-sm font-bold text-white mt-0.5">🏆 ${w.buyerName} — Tikkeetii #${w.ticket}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${new Date(w.date).toLocaleString()}</div>
+            <div class="text-xs font-black text-amber-400">🏆 ${w.carTitle}</div>
+            <div class="text-sm font-black text-white mt-0.5">${w.name} (#${w.ticket})</div>
+            <div class="text-[11px] text-slate-400">${w.date}</div>
           </div>
         `).join("");
       }
       openModal("winnersModal");
     };
 
-    // --- HIDDEN ADMIN (5 taps on logo) ---
+    // RECEIPT VIEWER
+    window.toggleReceiptZoom = () => {
+      receiptZoomed = !receiptZoomed;
+      const img = document.getElementById("fullReceiptImg");
+      img.style.transform = receiptZoomed ? "scale(2)" : "scale(1)";
+      document.getElementById("zoomReceiptBtn").textContent = receiptZoomed ? "🔎 Xiqqeessi" : "🔍 Guddisi";
+    };
+
+    window.viewOrderReceipt = async (orderId) => {
+      showToast("Nagaheen fe'amaa jira...");
+      try {
+        const snap = await getDoc(doc(VAULT_COL, orderId));
+        if (!snap.exists() || !snap.data()?.proof) {
+          showToast("Suuraan nagahee vault keessatti hin argamne");
+          return;
+        }
+        receiptZoomed = false;
+        const img = document.getElementById("fullReceiptImg");
+        img.style.transform = "scale(1)";
+        img.src = snap.data().proof;
+        document.getElementById("zoomReceiptBtn").textContent = "🔍 Guddisi";
+        openModal("receiptViewerModal");
+      } catch (err) {
+        console.error("Receipt fetch error:", err);
+        showToast("Nagahee fiduu irratti dogoggorri uumame");
+      }
+    };
+
+    // SECRET 5-TAP ADMIN
     let tapCount = 0;
     let tapTimer = null;
     document.getElementById("secretBrandTap").addEventListener("click", () => {
@@ -957,6 +1098,7 @@
       tapTimer = setTimeout(() => { tapCount = 0; }, 1200);
       if (tapCount >= 5) {
         tapCount = 0;
+        document.getElementById("adminPinInput").value = "";
         openModal("pinModal");
       }
     });
@@ -964,27 +1106,26 @@
     window.verifyAdminPin = () => {
       const pin = document.getElementById("adminPinInput").value.trim();
       if (pin === String(state.adminPin)) {
-        document.getElementById("adminPinInput").value = "";
         closeModal("pinModal");
         openModal("adminModal");
         switchAdminTab("orders");
         refreshVaultCount();
       } else {
-        showToast("PIN dogoggora!");
+        showToast("PIN sirrii miti!");
       }
     };
 
     window.changeAdminPin = async () => {
-      const newPin = prompt("PIN haaraa galchaa:");
-      if (!newPin || newPin.length < 4) return;
-      state.adminPin = newPin;
+      const np = prompt("PIN haaraa galchaa:");
+      if (!np) return;
+      state.adminPin = np.trim();
       await saveOnline();
       showToast("PIN jijjiirameera!");
     };
 
     window.switchAdminTab = (tab) => {
-      ["orders", "cars", "banks", "winners"].forEach(t => {
-        document.getElementById("adminTab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+      ["Orders", "Cars", "Banks", "Winners"].forEach(t => {
+        document.getElementById(`adminTab${t}`).classList.toggle("hidden", t.toLowerCase() !== tab);
       });
       if (tab === "orders") renderAdminOrders();
       if (tab === "cars") renderAdminCars();
@@ -1000,118 +1141,130 @@
       }
       wrap.innerHTML = state.orders.map(o => `
         <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5 text-xs">
-          <div class="flex justify-between font-black text-white">
-            <span>${o.buyerName} (${o.buyerPhone})</span>
-            <span class="${o.status === 'approved' ? 'text-emerald-400' : o.status === 'rejected' ? 'text-rose-400' : 'text-amber-400'} uppercase">${o.status}</span>
+          <div class="flex justify-between font-black">
+            <span class="text-white">${o.name} (${o.phone})</span>
+            <span class="${o.status === "approved" ? "text-emerald-400" : o.status === "rejected" ? "text-rose-400" : "text-amber-400"}">${o.status.toUpperCase()}</span>
           </div>
-          <div class="text-slate-400 mt-1">${o.carTitle} | #${o.tickets.join(", #")}</div>
-          <div class="text-amber-300 font-bold mt-0.5">${Number(o.total).toLocaleString()} Birr | Ref: ${o.receiptRef}</div>
-          <div class="flex gap-2 mt-2">
-            ${o.proofBase64 ? `<button onclick="viewFullReceipt('${o.proofBase64}')" class="px-2.5 py-1 rounded bg-[#0f131b] border border-amber-400/40 text-amber-300 font-bold">Nagahee Ilaali</button>` : ""}
-            ${o.status === "pending" ? `
-              <button onclick="approveOrder('${o.id}')" class="px-2.5 py-1 rounded bg-emerald-500 text-black font-black">Mirkaneessi</button>
-              <button onclick="rejectOrder('${o.id}')" class="px-2.5 py-1 rounded bg-rose-600 text-white font-black">Haqi</button>
-            ` : ""}
-          </div>
+          <div class="text-slate-400 mt-1">${o.carTitle} — #${(o.tickets || []).join(", #")} (${Number(o.amount).toLocaleString()} Birr)</div>
+          <div class="text-[11px] text-amber-300 mt-0.5">Ref: ${o.receiptRef || "-"}</div>
+
+          <button type="button" onclick="viewOrderReceipt('${o.id}')"
+            class="mt-2 w-full py-1.5 rounded-lg bg-[#11151d] border border-amber-400/40 text-amber-300 font-bold">
+            🖼 Nagahee Ilaali
+          </button>
+
+          ${o.status === "pending" ? `
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <button onclick="adminUpdateOrder('${o.id}', 'approved')" class="py-1.5 rounded-lg bg-emerald-500 text-black font-black">Mirkaneessi</button>
+              <button onclick="adminUpdateOrder('${o.id}', 'rejected')" class="py-1.5 rounded-lg bg-rose-600 text-white font-black">Haqi</button>
+            </div>
+          ` : ""}
         </div>
       `).join("");
     }
 
-    window.approveOrder = async (orderId) => {
-      const o = state.orders.find(x => x.id === orderId);
-      if (!o) return;
-      const car = state.cars.find(c => c.id === o.carId);
+    window.adminUpdateOrder = async (orderId, newStatus) => {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const car = state.cars.find(c => c.id === order.carId);
+      order.status = newStatus;
       if (car) {
-        car.pending = (car.pending || []).filter(n => !o.tickets.includes(n));
-        car.sold = Array.from(new Set([...(car.sold || []), ...o.tickets]));
+        car.pending = (car.pending || []).filter(n => !order.tickets.includes(n));
+        if (newStatus === "approved") {
+          car.sold = Array.from(new Set([...(car.sold || []), ...order.tickets]));
+        }
       }
-      o.status = "approved";
       await saveOnline();
       renderAdminOrders();
-      showToast("Ajajni mirkanaa'eera!");
-    };
-
-    window.rejectOrder = async (orderId) => {
-      const o = state.orders.find(x => x.id === orderId);
-      if (!o) return;
-      const car = state.cars.find(c => c.id === o.carId);
-      if (car) {
-        car.pending = (car.pending || []).filter(n => !o.tickets.includes(n));
-      }
-      o.status = "rejected";
-      await saveOnline();
-      renderAdminOrders();
-      showToast("Ajajni haqameera!");
+      renderAll();
+      showToast(`Order ${newStatus}`);
     };
 
     function renderAdminCars() {
-      document.getElementById("adminTabCars").innerHTML = state.cars.map((c, idx) => `
-        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2 text-xs space-y-2">
-          <div class="font-black text-amber-400">Konkolaataa #${idx + 1} (Tikeetii: 1–2700)</div>
-          <input value="${c.title}" onchange="state.cars[${idx}].title=this.value" class="w-full bg-[#0f131b] border border-[#2b3245] rounded px-2 py-1.5 text-white" />
-          <input type="number" value="${c.price}" onchange="state.cars[${idx}].price=Number(this.value)" class="w-full bg-[#0f131b] border border-[#2b3245] rounded px-2 py-1.5 text-white" />
-          <button onclick="saveAdminChanges()" class="w-full py-1.5 rounded gold-gradient font-black">Ol-kaa'i (Save)</button>
+      const wrap = document.getElementById("adminTabCars");
+      wrap.innerHTML = state.cars.map((c, idx) => `
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5 space-y-2 text-xs">
+          <div class="font-black text-amber-400">Konkolaataa #${idx + 1}</div>
+          <input id="acTitle_${idx}" value="${c.title}" class="w-full bg-[#0f131b] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-white" />
+          <input id="acSub_${idx}" value="${c.subtitle}" class="w-full bg-[#0f131b] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-white" />
+          <input id="acPrice_${idx}" type="number" value="${c.price}" class="w-full bg-[#0f131b] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-white" />
+          <input id="acImg_${idx}" value="${c.image}" class="w-full bg-[#0f131b] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-white" />
+          <button onclick="saveAdminCar(${idx})" class="w-full py-2 rounded-lg gold-gradient font-black">Olkaa'i</button>
         </div>
       `).join("");
     }
 
+    window.saveAdminCar = async (idx) => {
+      state.cars[idx].title = document.getElementById(`acTitle_${idx}`).value.trim();
+      state.cars[idx].subtitle = document.getElementById(`acSub_${idx}`).value.trim();
+      state.cars[idx].price = Number(document.getElementById(`acPrice_${idx}`).value) || 0;
+      state.cars[idx].image = document.getElementById(`acImg_${idx}`).value.trim();
+      await saveOnline();
+      renderAll();
+      showToast("Odeeffannoon konkolaataa haaromfameera");
+    };
+
     function renderAdminBanks() {
-      document.getElementById("adminTabBanks").innerHTML = state.banks.map((b, idx) => `
-        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2 text-xs space-y-1.5">
-          <input value="${b.name}" onchange="state.banks[${idx}].name=this.value" class="w-full bg-[#0f131b] border border-[#2b3245] rounded px-2 py-1 text-white font-bold" />
-          <input value="${b.owner}" onchange="state.banks[${idx}].owner=this.value" class="w-full bg-[#0f131b] border border-[#2b3245] rounded px-2 py-1 text-slate-300" />
-          <input value="${b.account}" onchange="state.banks[${idx}].account=this.value" class="w-full bg-[#0f131b] border border-[#2b3245] rounded px-2 py-1 text-amber-300 font-mono" />
+      const wrap = document.getElementById("adminTabBanks");
+      wrap.innerHTML = state.banks.map((b, idx) => `
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2 space-y-1.5 text-xs">
+          <input id="abName_${idx}" value="${b.name}" class="w-full bg-[#0f131b] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-white" />
+          <input id="abOwner_${idx}" value="${b.owner}" class="w-full bg-[#0f131b] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-white" />
+          <input id="abAcc_${idx}" value="${b.account}" class="w-full bg-[#0f131b] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-white" />
         </div>
-      `).join("") + `<button onclick="saveAdminChanges()" class="w-full py-2 rounded-xl gold-gradient font-black text-xs">Baankii Ol-kaa'i</button>`;
+      `).join("") + `<button onclick="saveAdminBanks()" class="w-full py-2.5 rounded-lg gold-gradient font-black text-xs mt-1">Baankota Hunda Olkaa'i</button>`;
     }
+
+    window.saveAdminBanks = async () => {
+      state.banks = state.banks.map((_, idx) => ({
+        name: document.getElementById(`abName_${idx}`).value.trim(),
+        owner: document.getElementById(`abOwner_${idx}`).value.trim(),
+        account: document.getElementById(`abAcc_${idx}`).value.trim()
+      }));
+      await saveOnline();
+      showToast("Baankonni haaromfamaniiru");
+    };
 
     function renderAdminWinners() {
       const car = activeCar();
       document.getElementById("adminTabWinners").innerHTML = `
-        <div class="space-y-2.5 text-xs">
-          <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3">
-            <div class="font-black text-amber-400 mb-2">Carraa Baasi (${car.title})</div>
-            <button onclick="drawWinner()" class="w-full py-2.5 rounded-xl gold-gradient font-black">🎲 Mo'ataa Filadhu</button>
-          </div>
-          <div class="bg-[#181d28] border border-rose-500/40 rounded-xl p-3">
-            <div class="font-black text-rose-400 mb-2">Reset Pool (${car.title})</div>
-            <button onclick="resetActiveCar()" class="w-full py-2 rounded-xl bg-rose-600 text-white font-black">Tikeetii Hunda Qulqulleessi</button>
-          </div>
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 text-xs space-y-3">
+          <div class="font-black text-white">Konkolaataa: ${car.title}</div>
+          <div class="text-slate-400">Gurgurame: ${(car.sold || []).length} / ${MAX_TICKETS}</div>
+          <button onclick="drawWinner()" class="w-full py-2.5 rounded-lg gold-gradient font-black">🎲 Carraa Baasi (Random Winner)</button>
+          <button onclick="resetActiveCar()" class="w-full py-2.5 rounded-lg bg-rose-600 text-white font-black">⚠️ Reset Konkolaataa Kanaa</button>
         </div>
       `;
     }
 
-    window.saveAdminChanges = async () => {
-      await saveOnline();
-      showToast("Jijjiiramni ol-kaa'ameera!");
-    };
-
     window.drawWinner = async () => {
       const car = activeCar();
-      const sold = car.sold || [];
-      if (!sold.length) { showToast("Tikeetiin mirkanaa'e hin jiru!"); return; }
-      const winTicket = sold[Math.floor(Math.random() * sold.length)];
-      const winOrder = state.orders.find(o => o.carId === car.id && o.status === "approved" && o.tickets.includes(winTicket));
-      state.winners.unshift({
+      if (!car.sold || !car.sold.length) { showToast("Tikeetiin gurgurame hin jiru"); return; }
+      const winTicket = car.sold[Math.floor(Math.random() * car.sold.length)];
+      const ownerOrder = state.orders.find(o => o.carId === car.id && o.status === "approved" && (o.tickets || []).includes(winTicket));
+      const winner = {
         carTitle: car.title,
         ticket: winTicket,
-        buyerName: winOrder ? winOrder.buyerName : "Macaafaa",
-        date: new Date().toISOString()
-      });
+        name: ownerOrder ? ownerOrder.name : "Abbaa Tikeetii",
+        date: new Date().toLocaleDateString()
+      };
+      state.winners.unshift(winner);
       await saveOnline();
-      showToast(`Mo'ataan: #${winTicket}!`);
+      showToast(`Mo'ataa: ${winner.name} (#${winTicket})`);
+      renderAll();
     };
 
     window.resetActiveCar = async () => {
-      if (!confirm("Tikeetii konkolaataa kanaa hunda qulqulleessuu barbaadduu?")) return;
+      if (!confirm("Konkolaataa kana guutummaatti reset gochuu barbaadduu?")) return;
       const car = activeCar();
       car.sold = [];
       car.pending = [];
       await saveOnline();
-      showToast("Qulqullaa'eera!");
+      renderAll();
+      renderAdminWinners();
+      showToast("Reset ta'eera!");
     };
 
-    // Start app
     initCloudSync();
   </script>
 </body>
