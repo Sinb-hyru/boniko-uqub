@@ -218,7 +218,6 @@
       </div>
     </div>
 
-    <!-- Footer -->
     <footer class="mt-6 pb-4 text-center text-[11px] text-slate-400">
       © 2026 sefiya AbdurehmanAliyi. All Rights Reserved. | Designed &amp; Developed by muaz Abubeker
     </footer>
@@ -342,7 +341,7 @@
 
           <div id="proofLabel" class="text-xs font-bold text-amber-300 text-center" data-i18n="tapUpload">Galarii keessaa suuraa nagahee filadhaa</div>
           <div id="proofSizeWarning" class="text-[11px] font-semibold text-slate-400 text-center mt-1">
-            Auto-compressed (Max 5MB input)
+            Auto-compressed for 1MB Firestore safety
           </div>
         </div>
 
@@ -366,7 +365,7 @@
   <div id="receiptViewerModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('receiptViewerModal')">
     <div class="modal-sheet text-center">
       <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 class="text-sm font-black text-amber-400">Suuraa Nagahee (Size Guutuu)</h2>
+        <h2 class="text-sm font-black text-amber-400">Suuraa Nagahee</h2>
         <div class="flex items-center gap-1.5">
           <button id="zoomReceiptBtn" type="button" onclick="toggleReceiptZoom()"
             class="px-2.5 py-1.5 rounded-lg bg-[#1d2230] border border-amber-400/40 text-amber-300 text-xs font-black">
@@ -440,11 +439,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import {
-      getFirestore, doc, collection, setDoc, getDoc, getDocs,
-      query, where, orderBy, limit, onSnapshot, updateDoc,
-      arrayUnion, arrayRemove, increment
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD9UHeQIys2ke0h5WRfl_Z8ZpAupc_tuxs",
@@ -459,14 +454,15 @@
     const MAX_TICKETS = 2700;
     const PAGE_SIZE = 500;
     const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+    const MAX_ORDERS_IN_STATE = 40;
+    const MAX_USED_REFS = 2000;
+    const MAX_DOC_BYTES = 920 * 1024;
     const DEFAULT_DRAW_DAYS = 7;
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
     const STATE_REF = doc(db, "booniko_app", "main_state");
-    const ORDERS_COL = collection(db, "orders");
-    const RECEIPT_REFS_COL = collection(db, "receipt_refs");
 
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -481,7 +477,6 @@
     const defaultState = {
       adminPin: "1234",
       activeCarIndex: 0,
-      vaultCount: 0,
       cars: [
         {
           id: "car1", title: "LEOPARD 8 2025 MODEL", subtitle: "SILVER COLOR", price: 8000,
@@ -505,7 +500,9 @@
         { name: "Bank of Abyssinia", owner: "Booniko Uqub", account: "XXXXXXXX" },
         { name: "Awash Bank", owner: "Booniko Uqub", account: "XXXXXXXX" }
       ],
-      winners: []
+      orders: [],
+      winners: [],
+      usedReceiptRefs: []
     };
 
     const I18N = {
@@ -551,7 +548,6 @@
     };
 
     let state = structuredClone(defaultState);
-    let pendingOrdersCache = [];
     let currentLang = "om";
     let selectedNumbers = [];
     let qty = 1;
@@ -559,7 +555,6 @@
     let receiptZoomed = false;
     let activeAdminTab = "orders";
     let toastTimer = null;
-    let unsubscribePendingOrders = null;
 
     const activeCar = () => state.cars[state.activeCarIndex] || state.cars[0];
 
@@ -568,23 +563,39 @@
       t.textContent = msg;
       t.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.add("hidden"), 2500);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
     }
 
-    async function saveStateDoc(extra = {}) {
+    function compactStateForFirestore() {
+      // Keep only pending orders in main_state (approved/rejected are removed on decision)
+      const pendingOnly = (state.orders || []).filter(o => o.status === "pending").slice(0, MAX_ORDERS_IN_STATE);
+      state.orders = pendingOnly;
+      state.usedReceiptRefs = (state.usedReceiptRefs || []).slice(-MAX_USED_REFS);
+      state.winners = (state.winners || []).slice(0, 30);
+
+      // If still near 1MB, drop oldest pending proofs first
+      while (new Blob([JSON.stringify(state)]).size > MAX_DOC_BYTES && state.orders.length > 1) {
+        const oldest = state.orders[state.orders.length - 1];
+        if (oldest.proof) {
+          oldest.proof = "";
+        } else {
+          state.orders.pop();
+        }
+      }
+    }
+
+    async function saveOnline() {
       try {
-        await setDoc(STATE_REF, {
-          adminPin: state.adminPin,
-          activeCarIndex: state.activeCarIndex,
-          vaultCount: state.vaultCount,
-          cars: state.cars,
-          banks: state.banks,
-          winners: state.winners,
-          ...extra
-        }, { merge: true });
+        compactStateForFirestore();
+        const bytes = new Blob([JSON.stringify(state)]).size;
+        if (bytes > 990 * 1024) {
+          showToast("Daataa main_state 1MB ga'e! Order moofaa/suuraa xiqqeessi.");
+          return;
+        }
+        await setDoc(STATE_REF, state);
       } catch (err) {
         console.error("Save error:", err);
-        showToast("Sync error: check Firestore Rules");
+        showToast("Sync error: 1MB limit ykn Firestore Rules");
       }
     }
 
@@ -640,7 +651,7 @@
       document.getElementById("carSubtitle").textContent = car.subtitle;
       document.getElementById("ticketPriceText").textContent = `${Number(car.price).toLocaleString()} Birr`;
 
-      const sold = car.sold.length;
+      const sold = (car.sold || []).length;
       const pct = Math.min(100, Math.round((sold / MAX_TICKETS) * 100));
       document.getElementById("soldCountText").textContent = `${sold} / ${MAX_TICKETS}`;
       document.getElementById("progressPct").textContent = `${pct}%`;
@@ -818,38 +829,40 @@
       document.getElementById("stepLabel").textContent = `Tarkaanfii ${step} / 3`;
     }
 
-    let refCheckTimer = null;
     function checkReceiptDuplicate() {
       const ref = document.getElementById("receiptRefInput").value.trim().toUpperCase();
       const msg = document.getElementById("receiptStatusMsg");
-      clearTimeout(refCheckTimer);
       if (!ref) {
         msg.textContent = "";
         return;
       }
-      msg.className = "text-[11px] font-bold mb-4 text-slate-400";
-      msg.textContent = "Mirkaneeffamaa jira...";
-      refCheckTimer = setTimeout(async () => {
-        try {
-          const snap = await getDoc(doc(RECEIPT_REFS_COL, ref));
-          if (document.getElementById("receiptRefInput").value.trim().toUpperCase() !== ref) return;
-          const used = snap.exists();
-          msg.className = `text-[11px] font-bold mb-4 ${used ? "text-rose-400" : "text-emerald-400"}`;
-          msg.textContent = used ? "Nagaheen kun duraan fayyadameera!" : "Qulqulluu dha";
-        } catch (_) {
-          msg.textContent = "";
-        }
-      }, 300);
+      const used = (state.usedReceiptRefs || []).includes(ref);
+      msg.className = `text-[11px] font-bold mb-4 ${used ? "text-rose-400" : "text-emerald-400"}`;
+      msg.textContent = used ? "Nagaheen kun duraan fayyadameera!" : "Qulqulluu dha";
     }
 
-    async function compressImageToBase64(file, maxDim = 1050, quality = 0.72) {
-      const bitmap = await createImageBitmap(file);
+    async function renderCompressedDataUrl(bitmap, maxDim, quality) {
       const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/jpeg", quality);
+    }
+
+    async function compressAdaptive(file, targetMaxChars = 190000) {
+      const bitmap = await createImageBitmap(file);
+      const passes = [
+        [720, 0.62],
+        [580, 0.50],
+        [460, 0.40]
+      ];
+      let out = "";
+      for (const [dim, q] of passes) {
+        out = await renderCompressedDataUrl(bitmap, dim, q);
+        if (out.length <= targetMaxChars) break;
+      }
+      return out;
     }
 
     async function handleProofUpload(event) {
@@ -860,9 +873,10 @@
         return showToast("Suuraan 5MB ol hin ta'in");
       }
       try {
-        uploadedProofBase64 = await compressImageToBase64(file, 1050, 0.72);
+        uploadedProofBase64 = await compressAdaptive(file, 180000);
+        const kb = Math.round(uploadedProofBase64.length * 0.75 / 1024);
         document.getElementById("proofPreviewImg").src = uploadedProofBase64;
-        document.getElementById("proofMetaBadge").textContent = file.name;
+        document.getElementById("proofMetaBadge").textContent = `${file.name} (~${kb}KB)`;
         document.getElementById("proofPreviewWrap").classList.remove("hidden");
         document.getElementById("proofLabel").textContent = "Suuraan qophaa'eera";
       } catch (_) {
@@ -904,44 +918,34 @@
       try {
         const car = activeCar();
         const ref = document.getElementById("receiptRefInput").value.trim().toUpperCase();
-        if (ref) {
-          const existing = await getDoc(doc(RECEIPT_REFS_COL, ref));
-          if (existing.exists()) {
-            btn.disabled = false;
-            return showToast("Nagaheen kun duraan fayyadameera!");
-          }
+        state.usedReceiptRefs = Array.isArray(state.usedReceiptRefs) ? state.usedReceiptRefs : [];
+        if (ref && state.usedReceiptRefs.includes(ref)) {
+          btn.disabled = false;
+          return showToast("Nagaheen kun duraan fayyadameera!");
         }
 
-        const orderRef = doc(ORDERS_COL);
-        const orderId = orderRef.id.slice(0, 8).toUpperCase();
         const ticketsCopy = [...selectedNumbers];
-        const now = Date.now();
+        const orderId = "ORD-" + Date.now().toString(36).toUpperCase();
 
-        await setDoc(orderRef, {
-          code: orderId,
+        state.orders = Array.isArray(state.orders) ? state.orders : [];
+        state.orders.unshift({
+          id: orderId,
           carIndex: state.activeCarIndex,
           carTitle: car.title,
           name: document.getElementById("buyerName").value.trim(),
           phone: document.getElementById("buyerPhone").value.trim(),
           tickets: ticketsCopy,
           total: ticketsCopy.length * car.price,
-          receiptRef: ref || null,
+          receiptRef: ref || "",
           proof: uploadedProofBase64,
           status: "pending",
-          createdAt: now
+          createdAt: Date.now()
         });
 
-        if (ref) {
-          await setDoc(doc(RECEIPT_REFS_COL, ref), {
-            orderId: orderRef.id,
-            createdAt: now
-          });
-        }
+        car.pending = Array.from(new Set([...(car.pending || []), ...ticketsCopy]));
+        if (ref) state.usedReceiptRefs.push(ref);
 
-        await updateDoc(STATE_REF, {
-          [`cars.${state.activeCarIndex}.pending`]: arrayUnion(...ticketsCopy),
-          vaultCount: increment(1)
-        });
+        await saveOnline();
 
         selectedNumbers = [];
         document.getElementById("receiptRefInput").value = "";
@@ -985,34 +989,11 @@
       }
     });
 
-    function startPendingOrdersListener() {
-      if (unsubscribePendingOrders) return;
-      const q = query(
-        ORDERS_COL,
-        where("status", "==", "pending"),
-        orderBy("createdAt", "desc"),
-        limit(50)
-      );
-      unsubscribePendingOrders = onSnapshot(q, (snap) => {
-        pendingOrdersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (document.getElementById("adminModal").classList.contains("open")) {
-          renderAdminPanel();
-        }
-      }, async () => {
-        const snap = await getDocs(query(ORDERS_COL, where("status", "==", "pending"), limit(50)));
-        pendingOrdersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (document.getElementById("adminModal").classList.contains("open")) {
-          renderAdminPanel();
-        }
-      });
-    }
-
     function verifyAdminPin() {
       const pin = document.getElementById("adminPinInput").value.trim();
       if (pin !== String(state.adminPin || "1234")) return showToast("PIN sirrii miti");
       closeModal("pinModal");
       document.getElementById("adminModal").classList.add("open");
-      startPendingOrdersListener();
       renderAdminPanel();
     }
 
@@ -1020,7 +1001,7 @@
       const nextPin = prompt("PIN haaraa galchaa:", state.adminPin || "1234");
       if (!nextPin || nextPin.trim().length < 4) return;
       state.adminPin = nextPin.trim();
-      await saveStateDoc();
+      await saveOnline();
       showToast("PIN jijjiirameera");
     }
 
@@ -1037,11 +1018,14 @@
     }
 
     function renderAdminPanel() {
+      const vaultLen = (state.usedReceiptRefs || []).length;
+      const kb = Math.round(new Blob([JSON.stringify(state)]).size / 1024);
       document.getElementById("vaultStats").textContent =
-        `Vault: ${Number(state.vaultCount || 0).toLocaleString()} / ${MAX_RECEIPT_VAULT.toLocaleString()}`;
+        `Vault: ${vaultLen.toLocaleString()} / ${MAX_RECEIPT_VAULT.toLocaleString()} • Doc: ${kb}KB`;
 
+      const pendingOrders = (state.orders || []).filter(o => o.status === "pending");
       const ordersEl = document.getElementById("adminTabOrders");
-      ordersEl.innerHTML = pendingOrdersCache.length ? pendingOrdersCache.map(o => `
+      ordersEl.innerHTML = pendingOrders.length ? pendingOrders.map(o => `
         <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5">
           <div class="flex justify-between text-xs font-black text-white">
             <span>${o.name} (${o.phone})</span>
@@ -1101,9 +1085,13 @@
         return showToast("Suuraan 5MB ol hin ta'in");
       }
       try {
-        const imgData = await compressImageToBase64(file, 900, 0.72);
+        const bitmap = await createImageBitmap(file);
+        let imgData = await renderCompressedDataUrl(bitmap, 640, 0.58);
+        if (imgData.length > 150000) {
+          imgData = await renderCompressedDataUrl(bitmap, 500, 0.45);
+        }
         state.cars[i].image = imgData;
-        await saveStateDoc();
+        await saveOnline();
         renderCarView();
         renderAdminPanel();
         showToast("Suuraan konkolaataa jijjiirameera");
@@ -1113,59 +1101,56 @@
     }
 
     async function approveOrder(orderId) {
-      const order = pendingOrdersCache.find(o => o.id === orderId);
+      const order = (state.orders || []).find(o => o.id === orderId);
       if (!order) return;
-      const carIdx = Number(order.carIndex) || 0;
-      const tickets = order.tickets || [];
-
-      await updateDoc(doc(ORDERS_COL, orderId), { status: "approved", approvedAt: Date.now() });
-      await updateDoc(STATE_REF, {
-        [`cars.${carIdx}.pending`]: arrayRemove(...tickets),
-        [`cars.${carIdx}.sold`]: arrayUnion(...tickets)
-      });
-      showToast("Approved!");
+      const car = state.cars[order.carIndex] || state.cars[0];
+      const tSet = new Set(order.tickets || []);
+      car.pending = (car.pending || []).filter(n => !tSet.has(n));
+      car.sold = Array.from(new Set([...(car.sold || []), ...(order.tickets || [])]));
+      // Remove processed order from main_state to free 1MB budget
+      state.orders = (state.orders || []).filter(o => o.id !== orderId);
+      await saveOnline();
+      showToast("Approved & removed from queue");
     }
 
     async function rejectOrder(orderId) {
-      const order = pendingOrdersCache.find(o => o.id === orderId);
+      const order = (state.orders || []).find(o => o.id === orderId);
       if (!order) return;
-      const carIdx = Number(order.carIndex) || 0;
-      const tickets = order.tickets || [];
-
-      await updateDoc(doc(ORDERS_COL, orderId), { status: "rejected", rejectedAt: Date.now() });
-      await updateDoc(STATE_REF, {
-        [`cars.${carIdx}.pending`]: arrayRemove(...tickets)
-      });
-      showToast("Rejected");
+      const car = state.cars[order.carIndex] || state.cars[0];
+      const tSet = new Set(order.tickets || []);
+      car.pending = (car.pending || []).filter(n => !tSet.has(n));
+      // Remove rejected order from main_state to free 1MB budget
+      state.orders = (state.orders || []).filter(o => o.id !== orderId);
+      await saveOnline();
+      showToast("Rejected & removed");
     }
 
     async function saveCarEdit(i) {
       state.cars[i].title = document.getElementById(`carTitle_${i}`).value.trim() || state.cars[i].title;
       state.cars[i].price = Number(document.getElementById(`carPrice_${i}`).value) || state.cars[i].price;
-      await saveStateDoc();
+      await saveOnline();
       showToast("Car saved");
     }
 
     async function saveBankEdit(i) {
       state.banks[i].account = document.getElementById(`bankAcc_${i}`).value.trim() || state.banks[i].account;
-      await saveStateDoc();
+      await saveOnline();
       showToast("Bank updated");
     }
 
     async function drawWinner() {
       const car = activeCar();
-      if (!car.sold.length) return showToast("Tikeetiin gurgurame hin jiru");
+      if (!(car.sold || []).length) return showToast("Tikeetiin gurgurame hin jiru");
       const ticket = car.sold[Math.floor(Math.random() * car.sold.length)];
-      const winner = {
+      state.winners.unshift({
         carTitle: car.title,
         ticket,
         name: "Verified Buyer",
         phone: "—",
         date: new Date().toISOString()
-      };
-      state.winners.unshift(winner);
+      });
       document.getElementById("winnerDot").classList.remove("hidden");
-      await updateDoc(STATE_REF, { winners: arrayUnion(winner) });
+      await saveOnline();
       showToast(`Winner: #${ticket}`);
     }
 
@@ -1174,7 +1159,8 @@
       const car = activeCar();
       car.sold = [];
       car.pending = [];
-      await saveStateDoc();
+      state.orders = (state.orders || []).filter(o => Number(o.carIndex) !== state.activeCarIndex);
+      await saveOnline();
       renderAdminPanel();
       showToast("Reset complete");
     }
@@ -1200,13 +1186,15 @@
       onSnapshot(STATE_REF, (snap) => {
         if (snap.exists()) {
           const data = snap.data();
-          const prevWinnersLen = state.winners.length;
+          const prevWinnersLen = (state.winners || []).length;
           state = {
             ...structuredClone(defaultState),
             ...data,
             cars: Array.isArray(data.cars) && data.cars.length ? data.cars : defaultState.cars,
             banks: Array.isArray(data.banks) && data.banks.length ? data.banks : defaultState.banks,
-            winners: Array.isArray(data.winners) ? data.winners : []
+            orders: Array.isArray(data.orders) ? data.orders : [],
+            winners: Array.isArray(data.winners) ? data.winners : [],
+            usedReceiptRefs: Array.isArray(data.usedReceiptRefs) ? data.usedReceiptRefs : []
           };
           state.cars.forEach(c => {
             c.totalTickets = MAX_TICKETS;
@@ -1220,6 +1208,8 @@
           renderCarView();
           if (document.getElementById("pickerModal").classList.contains("open")) renderNumberGrid();
           if (document.getElementById("adminModal").classList.contains("open")) renderAdminPanel();
+        } else {
+          setDoc(STATE_REF, state).catch(() => {});
         }
         document.getElementById("syncText").textContent = "Live";
       }, (err) => {
