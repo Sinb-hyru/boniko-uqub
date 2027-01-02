@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="om">
 <head>
   <meta charset="UTF-8" />
@@ -25,6 +25,9 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       padding-bottom: 90px;
       overflow-x: hidden;
+    }
+    html[lang="am"] body {
+      line-height: 1.55;
     }
     .gold-gradient {
       background: linear-gradient(135deg, #f5b301 0%, #f59e0b 100%);
@@ -113,7 +116,7 @@
           <option value="en">English</option>
         </select>
 
-        <button type="button" onclick="openWinnersModal()" title="Latest Winners"
+        <button id="winnersBtn" type="button" onclick="openWinnersModal()" title="Latest Winners"
           class="relative w-9 h-9 rounded-lg bg-[#181d28] border border-[#2b3245] flex items-center justify-center text-amber-400">
           <span class="text-base">🔔</span>
           <span id="winnerDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
@@ -295,7 +298,7 @@
         <input id="buyerPhone" type="tel" placeholder="09xxxxxxxx / 2519xxxxxxxx"
           class="w-full bg-[#181d28] border border-[#2b3245] rounded-xl px-3.5 py-3 text-sm text-white mb-3 outline-none focus:border-amber-400" />
 
-        <label class="block text-xs font-bold text-slate-300 mb-1">Lakkoofsa Nagahee Baankii (Dirqama miti)</label>
+        <label id="refLabel" class="block text-xs font-bold text-slate-300 mb-1">Lakkoofsa Nagahee Baankii (Dirqama miti)</label>
         <input id="receiptRefInput" type="text" oninput="checkReceiptDuplicate()" placeholder="Yoo qabaattan qofa galchaa"
           class="w-full bg-[#181d28] border border-[#2b3245] rounded-xl px-3.5 py-3 text-sm text-white mb-1 outline-none focus:border-amber-400" />
         <div id="receiptStatusMsg" class="text-[11px] font-bold mb-4 text-slate-400"></div>
@@ -322,7 +325,7 @@
                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#11151d] border border-[#2e364a] text-slate-200 text-[11px] font-bold max-w-[220px] truncate">
                 —
               </span>
-              <button type="button" onclick="clearProofUpload()"
+              <button id="removeProofBtn" type="button" onclick="clearProofUpload()"
                 class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-extrabold shrink-0">
                 <span>🗑</span> Haqi
               </button>
@@ -330,11 +333,11 @@
           </div>
 
           <div class="grid grid-cols-2 gap-2 mb-2.5">
-            <button type="button" onclick="document.getElementById('proofFile').click()"
+            <button id="galleryBtn" type="button" onclick="document.getElementById('proofFile').click()"
               class="py-2.5 px-3 rounded-xl gold-gradient text-xs font-black flex items-center justify-center gap-1.5">
               <span>🖼</span> Galarii
             </button>
-            <button type="button" onclick="document.getElementById('cameraFile').click()"
+            <button id="cameraBtn" type="button" onclick="document.getElementById('cameraFile').click()"
               class="py-2.5 px-3 rounded-xl bg-[#11151d] border border-[#2e364a] text-slate-200 text-xs font-extrabold flex items-center justify-center gap-1.5">
               <span>📷</span> Kaameraa
             </button>
@@ -386,7 +389,7 @@
   <div id="winnersModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('winnersModal')">
     <div class="modal-sheet">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-black text-white">Notifications</h2>
+        <h2 id="winnersModalTitle" class="text-lg font-black text-white">Notifications</h2>
         <button type="button" onclick="closeModal('winnersModal')" class="w-9 h-9 rounded-full bg-[#1d2230] border border-[#2d3548] font-bold">✕</button>
       </div>
       <div class="text-sm font-extrabold text-amber-400 mb-2.5 flex items-center gap-1.5">
@@ -400,12 +403,12 @@
   <div id="pinModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('pinModal')">
     <div class="modal-sheet">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-black text-amber-400">Admin Access</h2>
+        <h2 id="pinModalTitle" class="text-lg font-black text-amber-400">Admin Access</h2>
         <button type="button" onclick="closeModal('pinModal')" class="w-9 h-9 rounded-full bg-[#1d2230] font-bold">✕</button>
       </div>
-      <input id="adminPinInput" type="password" inputmode="numeric" placeholder="PIN galchaa"
+      <input id="adminPinInput" type="password" inputmode="numeric" placeholder="PIN"
         class="w-full bg-[#181d28] border border-[#2b3245] rounded-xl px-4 py-3 text-center text-lg tracking-widest text-white mb-3 outline-none" />
-      <button type="button" onclick="verifyAdminPin()" class="w-full py-3 rounded-xl gold-gradient font-black text-sm">Seeni (Unlock)</button>
+      <button id="unlockPinBtn" type="button" onclick="verifyAdminPin()" class="w-full py-3 rounded-xl gold-gradient font-black text-sm">Seeni (Unlock)</button>
     </div>
   </div>
 
@@ -414,11 +417,11 @@
     <div class="modal-sheet">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h2 class="text-lg font-black text-amber-400">Admin Panel</h2>
+          <h2 id="adminModalTitle" class="text-lg font-black text-amber-400">Admin Panel</h2>
           <p id="vaultStats" class="text-[11px] text-emerald-400">Vault: 0 / 15,000</p>
         </div>
         <div class="flex gap-1.5">
-          <button type="button" onclick="changeAdminPin()" class="text-[11px] font-bold bg-[#1d2230] border border-amber-400/40 text-amber-300 px-2.5 py-1.5 rounded-lg">Change PIN</button>
+          <button id="changePinBtn" type="button" onclick="changeAdminPin()" class="text-[11px] font-bold bg-[#1d2230] border border-amber-400/40 text-amber-300 px-2.5 py-1.5 rounded-lg">Change PIN</button>
           <button type="button" onclick="closeModal('adminModal')" class="w-8 h-8 rounded-full bg-[#1d2230] font-bold">✕</button>
         </div>
       </div>
@@ -459,6 +462,7 @@
     const MAX_USED_REFS = 2000;
     const MAX_DOC_BYTES = 920 * 1024;
     const DEFAULT_DRAW_DAYS = 7;
+    const LANG_STORAGE_KEY = "booniko_lang";
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -548,8 +552,208 @@
       }
     };
 
+    const EXT_I18N = {
+      om: {
+        connecting: "Walqabsiisaa jira...",
+        synced: "Walsimeera (Online)",
+        syncErr: "Walsimsiisa dadhabe",
+        birr: "Birr",
+        notificationsTitle: "Beeksisa",
+        stepOf: (s, t) => `Tarkaanfii ${s} / ${t}`,
+        searchPlaceholder: "Barbaadi (1 - 2700)",
+        namePlaceholder: "Maqaa guutuu galchaa",
+        phonePlaceholder: "09xxxxxxxx / 2519xxxxxxxx",
+        refPlaceholder: "Yoo qabaattan qofa galchaa",
+        refOptionalLabel: "Lakkoofsa Nagahee Baankii (Dirqama miti)",
+        refDuplicate: "Lakkoofsi nagahee kun duraan fayyadameera!",
+        refOk: "Lakkoofsi nagahee qulqulluudha",
+        zoomIn: "🔍 Guddisi",
+        zoomOut: "🔎 Xiqqeessi",
+        receiptTitle: "Suuraa Nagahee",
+        removeBtn: "Haqi",
+        galleryBtn: "Galarii",
+        cameraBtn: "Kaameraa",
+        autoCompress: "Daangaa 1MB Firestore eeguuf ofumaan ni xiqqeeffama",
+        fileTooBig: "Suuraan 5MB caaleera! Kan xiqqaa filadhaa.",
+        fileReadErr: "Suuraa dubbisuu hin dandeenye.",
+        needNamePhone: "Maaloo maqaa guutuu fi lakkoofsa bilbilaa galchaa.",
+        needQtySlot: "Tikeetiin ga'aan hin jiru.",
+        needRefOrProof: "Maaloo suuraa nagahee ol-kaa'aa ykn lakkoofsa nagahee galchaa.",
+        copied: (txt) => `Copy ta'eera: ${txt}`,
+        noWinners: "Hanga ammaatti mo'ataan hin galmoofne.",
+        winnerTicket: "Tikeetii Mo'ataa",
+        noFreeTickets: "Tikeetiin banaa hin hafe!",
+        qtyUpdated: (q) => `Baay'inni tikeetii gara ${q} jijjiirameera.`,
+        orderSubmitted: "Tikeetiin keessan pending ta'ee ergameera!",
+        pinWrong: "PIN dogoggoraadha!",
+        pinChanged: "PIN Admin jijjiirameera.",
+        approved: "Tikeetiin mirkanaa'eera (Sold).",
+        rejected: "Tikeetiin ni didame.",
+        drawDone: (num) => `Mo'ataan ba'eera: #${num}`,
+        resetDone: "Pooliin kun ni haaromfame.",
+        vaultLabel: (used, max) => `Vault: ${used.toLocaleString()} / ${max.toLocaleString()}`,
+        adminTitle: "Admin Panel",
+        pinTitle: "Admin Access",
+        unlockBtn: "Seeni (Unlock)",
+        changePinBtn: "PIN Jijjiiri",
+        ordersTab: "Orders",
+        carsTab: "Cars",
+        banksTab: "Banks",
+        winnersTab: "Draw & Reset",
+        approveBtn: "Mirkaneessi",
+        rejectBtn: "Didi",
+        viewReceiptBtn: "Nagahee Ilaali",
+        noOrders: "Tartiibi eeggachaa jiru hin jiru.",
+        saveBtn: "Ol-kaa'i",
+        drawBtn: "Carraa Baasi",
+        resetPoolBtn: "Poolii Haaromsi",
+        ownerLabel: "Abbaa Herregaa",
+        accountLabel: "Lakkoofsa Herregaa",
+        addBankBtn: "+ Baankii Dabalii",
+        newBankName: "Baankii Haaraa",
+        priceLabel: "Gatii (Birr)",
+        titleLabel: "Maqaa Konkolaataa",
+        subtitleLabel: "Ibsa Gabaabaa",
+        drawDaysLabel: "Guyyoota Carraa",
+        noProof: "Suuraa hin qabu"
+      },
+      am: {
+        connecting: "በመገናኘት ላይ...",
+        synced: "ተመሳስሏል (Online)",
+        syncErr: "ማመሳሰል አልተሳካም",
+        birr: "ብር",
+        notificationsTitle: "ማሳወቂያዎች",
+        stepOf: (s, t) => `ደረጃ ${s} / ${t}`,
+        searchPlaceholder: "ፈልግ (1 - 2700)",
+        namePlaceholder: "ሙሉ ስም ያስገቡ",
+        phonePlaceholder: "09xxxxxxxx / 2519xxxxxxxx",
+        refPlaceholder: "ካለዎት ብቻ ያስገቡ",
+        refOptionalLabel: "የባንክ ደረሰኝ ቁጥር (አማራጭ)",
+        refDuplicate: "ይህ የደረሰኝ ቁጥር ቀድሞ ጥቅም ላይ ውሏል!",
+        refOk: "የደረሰኝ ቁጥር ትክክል ነው",
+        zoomIn: "🔍 አጉላ",
+        zoomOut: "🔎 አሳንስ",
+        receiptTitle: "የክፍያ ደረሰኝ",
+        removeBtn: "ሰርዝ",
+        galleryBtn: "ጋለሪ",
+        cameraBtn: "ካሜራ",
+        autoCompress: "የ1MB Firestore ገደብ ለመጠበቅ በራስ-ሰር ይጨመቃል",
+        fileTooBig: "ምስሉ ከ5MB በላይ ነው! ትንሽ ምስል ይምረጡ።",
+        fileReadErr: "ምስሉን ማንበብ አልተቻለም።",
+        needNamePhone: "እባክዎ ሙሉ ስም እና ስልክ ቁጥር ያስገቡ።",
+        needQtySlot: "በቂ ክፍት ቲኬት የለም።",
+        needRefOrProof: "እባክዎ የደረሰኝ ምስል ይጫኑ ወይም ቁጥር ያስገቡ።",
+        copied: (txt) => `ተቀድቷል: ${txt}`,
+        noWinners: "እስካሁን የተመዘገበ አሸናፊ የለም።",
+        winnerTicket: "አሸናፊ ቲኬት",
+        noFreeTickets: "ክፍት ቲኬት አልቀረም!",
+        qtyUpdated: (q) => `የቲኬት ብዛት ወደ ${q} ተቀይሯል።`,
+        orderSubmitted: "ትዕዛዝዎ በመጠባበቅ ላይ ተልኳል።",
+        pinWrong: "የተሳሳተ PIN!",
+        pinChanged: "የአድሚን PIN ተቀይሯል።",
+        approved: "ቲኬት ተረጋግጧል (ተሽጧል)።",
+        rejected: "ትዕዛዝ ተቀባይነት አላገኘም።",
+        drawDone: (num) => `አሸናፊ ወጥቷል: #${num}`,
+        resetDone: "ይህ ፑል ዳግም ተጀምሯል።",
+        vaultLabel: (used, max) => `Vault: ${used.toLocaleString()} / ${max.toLocaleString()}`,
+        adminTitle: "የአድሚን ፓነል",
+        pinTitle: "የአድሚን መግቢያ",
+        unlockBtn: "ግባ (Unlock)",
+        changePinBtn: "PIN ቀይር",
+        ordersTab: "ትዕዛዞች",
+        carsTab: "መኪናዎች",
+        banksTab: "ባንኮች",
+        winnersTab: "ዕጣ እና Reset",
+        approveBtn: "አጽድቅ",
+        rejectBtn: "ውድቅ አድርግ",
+        viewReceiptBtn: "ደረሰኝ እይ",
+        noOrders: "በመጠባበቅ ላይ ያለ ትዕዛዝ የለም።",
+        saveBtn: "አስቀምጥ",
+        drawBtn: "ዕጣ አውጣ",
+        resetPoolBtn: "ፑል Reset አድርግ",
+        ownerLabel: "የባለቤት ስም",
+        accountLabel: "የሂሳብ ቁጥር",
+        addBankBtn: "+ ባንክ ጨምር",
+        newBankName: "አዲስ ባንክ",
+        priceLabel: "ዋጋ (ብር)",
+        titleLabel: "የመኪና ስም",
+        subtitleLabel: "ንዑስ ርዕስ",
+        drawDaysLabel: "የዕጣ ቀናት",
+        noProof: "ደረሰኝ የለም"
+      },
+      en: {
+        connecting: "Connecting...",
+        synced: "Synced (Online)",
+        syncErr: "Sync error",
+        birr: "Birr",
+        notificationsTitle: "Notifications",
+        stepOf: (s, t) => `Step ${s} / ${t}`,
+        searchPlaceholder: "Search (1 - 2700)",
+        namePlaceholder: "Enter full name",
+        phonePlaceholder: "09xxxxxxxx / 2519xxxxxxxx",
+        refPlaceholder: "Optional if uploaded",
+        refOptionalLabel: "Bank Receipt Reference (Optional)",
+        refDuplicate: "This receipt reference has already been used!",
+        refOk: "Receipt reference looks good",
+        zoomIn: "🔍 Zoom",
+        zoomOut: "🔎 Reset Zoom",
+        receiptTitle: "Payment Receipt",
+        removeBtn: "Remove",
+        galleryBtn: "Gallery",
+        cameraBtn: "Camera",
+        autoCompress: "Auto-compressed for 1MB Firestore safety",
+        fileTooBig: "Image exceeds 5MB! Pick a smaller file.",
+        fileReadErr: "Could not read image file.",
+        needNamePhone: "Please enter full name and phone number.",
+        needQtySlot: "Not enough available tickets.",
+        needRefOrProof: "Please upload a receipt image or enter a reference.",
+        copied: (txt) => `Copied: ${txt}`,
+        noWinners: "No winners recorded yet.",
+        winnerTicket: "Winning Ticket",
+        noFreeTickets: "No free tickets left!",
+        qtyUpdated: (q) => `Quantity updated to ${q}.`,
+        orderSubmitted: "Order submitted as Pending!",
+        pinWrong: "Incorrect PIN!",
+        pinChanged: "Admin PIN updated.",
+        approved: "Order approved (Sold).",
+        rejected: "Order rejected.",
+        drawDone: (num) => `Winner drawn: #${num}`,
+        resetDone: "Pool has been reset.",
+        vaultLabel: (used, max) => `Vault: ${used.toLocaleString()} / ${max.toLocaleString()}`,
+        adminTitle: "Admin Panel",
+        pinTitle: "Admin Access",
+        unlockBtn: "Unlock",
+        changePinBtn: "Change PIN",
+        ordersTab: "Orders",
+        carsTab: "Cars",
+        banksTab: "Banks",
+        winnersTab: "Draw & Reset",
+        approveBtn: "Approve",
+        rejectBtn: "Reject",
+        viewReceiptBtn: "View Receipt",
+        noOrders: "No pending orders.",
+        saveBtn: "Save",
+        drawBtn: "Draw Winner",
+        resetPoolBtn: "Reset Pool",
+        ownerLabel: "Account Owner",
+        accountLabel: "Account Number",
+        addBankBtn: "+ Add Bank",
+        newBankName: "New Bank",
+        priceLabel: "Price (Birr)",
+        titleLabel: "Vehicle Title",
+        subtitleLabel: "Subtitle",
+        drawDaysLabel: "Draw Days",
+        noProof: "No receipt"
+      }
+    };
+
+    const savedLang = (() => {
+      try { return localStorage.getItem(LANG_STORAGE_KEY); } catch (_) { return null; }
+    })();
+
     let state = structuredClone(defaultState);
-    let currentLang = "om";
+    let currentLang = I18N[savedLang] ? savedLang : "om";
+    let localCarIndex = 0;
     let selectedNumbers = [];
     let qty = 1;
     let uploadedProofBase64 = "";
@@ -557,29 +761,27 @@
     let activeAdminTab = "orders";
     let toastTimer = null;
 
-    const activeCar = () => state.cars[state.activeCarIndex] || state.cars[0];
+    const t = (key) => I18N[currentLang]?.[key] ?? I18N.om[key] ?? key;
+    const tx = (key) => EXT_I18N[currentLang]?.[key] ?? EXT_I18N.om[key] ?? key;
+    const activeCar = () => state.cars[localCarIndex] || state.cars[0];
 
     function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.remove("hidden");
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
     }
 
     function compactStateForFirestore() {
-      const pendingOnly = (state.orders || []).filter(o => o.status === "pending").slice(0, MAX_ORDERS_IN_STATE);
-      state.orders = pendingOnly;
+      state.orders = (state.orders || []).filter(o => o.status === "pending").slice(0, MAX_ORDERS_IN_STATE);
       state.usedReceiptRefs = (state.usedReceiptRefs || []).slice(-MAX_USED_REFS);
       state.winners = (state.winners || []).slice(0, 30);
 
       while (new Blob([JSON.stringify(state)]).size > MAX_DOC_BYTES && state.orders.length > 1) {
         const oldest = state.orders[state.orders.length - 1];
-        if (oldest.proof) {
-          oldest.proof = "";
-        } else {
-          state.orders.pop();
-        }
+        if (oldest.proof) oldest.proof = "";
+        else state.orders.pop();
       }
     }
 
@@ -588,236 +790,263 @@
         compactStateForFirestore();
         const bytes = new Blob([JSON.stringify(state)]).size;
         if (bytes > 990 * 1024) {
-          showToast("Daataa main_state 1MB ga'e! Order moofaa/suuraa xiqqeessi.");
+          showToast("main_state 1MB!");
           return;
         }
         await setDoc(STATE_REF, state);
       } catch (err) {
         console.error("Save error:", err);
-        showToast("Sync error: 1MB limit ykn Firestore Rules");
+        setSyncStatus("err");
       }
     }
 
     function initPageRanges() {
       const sel = document.getElementById("pageRange");
+      const prev = sel.value;
       sel.innerHTML = "";
       for (let start = 1; start <= MAX_TICKETS; start += PAGE_SIZE) {
         const end = Math.min(MAX_TICKETS, start + PAGE_SIZE - 1);
         const opt = document.createElement("option");
         opt.value = `${start}-${end}`;
-        opt.textContent = `${start}–${end}`;
+        opt.textContent = `${start} - ${end}`;
         sel.appendChild(opt);
+      }
+      if (prev) sel.value = prev;
+    }
+
+    function setSyncStatus(mode) {
+      const badge = document.getElementById("syncBadge");
+      const text = document.getElementById("syncText");
+      const dot = badge.querySelector("span");
+      if (mode === "ok") {
+        text.textContent = tx("synced");
+        badge.className = "text-[10px] text-emerald-400 font-medium flex items-center gap-1";
+        dot.className = "inline-block w-1.5 h-1.5 rounded-full bg-emerald-400";
+      } else if (mode === "err") {
+        text.textContent = tx("syncErr");
+        badge.className = "text-[10px] text-rose-400 font-medium flex items-center gap-1";
+        dot.className = "inline-block w-1.5 h-1.5 rounded-full bg-rose-400";
+      } else {
+        text.textContent = tx("connecting");
+        badge.className = "text-[10px] text-amber-300 font-medium flex items-center gap-1";
+        dot.className = "inline-block w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse";
+      }
+    }
+
+    function applyI18n() {
+      document.documentElement.lang = currentLang;
+      document.getElementById("langSelect").value = currentLang;
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+
+      document.getElementById("winnersBtn").title = t("latestWinners");
+      document.getElementById("winnersModalTitle").textContent = tx("notificationsTitle");
+      document.getElementById("numSearch").placeholder = tx("searchPlaceholder");
+      document.getElementById("buyerName").placeholder = tx("namePlaceholder");
+      document.getElementById("buyerPhone").placeholder = tx("phonePlaceholder");
+      document.getElementById("refLabel").textContent = tx("refOptionalLabel");
+      document.getElementById("receiptRefInput").placeholder = tx("refPlaceholder");
+      document.getElementById("proofSizeWarning").textContent = tx("autoCompress");
+      document.getElementById("receiptViewerTitle").textContent = tx("receiptTitle");
+      document.getElementById("zoomReceiptBtn").textContent = receiptZoomed ? tx("zoomOut") : tx("zoomIn");
+      document.getElementById("removeProofBtn").innerHTML = `<span>🗑</span> ${tx("removeBtn")}`;
+      document.getElementById("galleryBtn").innerHTML = `<span>🖼</span> ${tx("galleryBtn")}`;
+      document.getElementById("cameraBtn").innerHTML = `<span>📷</span> ${tx("cameraBtn")}`;
+
+      document.getElementById("pinModalTitle").textContent = tx("pinTitle");
+      document.getElementById("unlockPinBtn").textContent = tx("unlockBtn");
+      document.getElementById("adminModalTitle").textContent = tx("adminTitle");
+      document.getElementById("changePinBtn").textContent = tx("changePinBtn");
+
+      const tabKeys = ["ordersTab", "carsTab", "banksTab", "winnersTab"];
+      document.querySelectorAll("#adminModal .admin-tab").forEach((btn, i) => {
+        if (tabKeys[i]) btn.textContent = tx(tabKeys[i]);
+      });
+
+      if (document.getElementById("checkoutStep2").classList.contains("hidden") === false) {
+        document.getElementById("stepLabel").textContent = tx("stepOf")(2, 3);
+      } else if (document.getElementById("checkoutStep3").classList.contains("hidden") === false) {
+        document.getElementById("stepLabel").textContent = tx("stepOf")(3, 3);
+      } else {
+        document.getElementById("stepLabel").textContent = tx("stepOf")(1, 3);
       }
     }
 
     function changeLang(lang) {
-      currentLang = I18N[lang] ? lang : "om";
-      document.documentElement.lang = currentLang;
-      const dict = I18N[currentLang];
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const key = el.getAttribute("data-i18n");
-        if (dict[key]) el.textContent = dict[key];
-      });
-      renderSelectedPreview();
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (_) {}
+      applyI18n();
+      renderAll();
     }
+
+    const getTakenSet = (car) => new Set([...(car.sold || []), ...(car.pending || [])]);
 
     function renderCarSwitcher() {
       const wrap = document.getElementById("carSwitcher");
       wrap.innerHTML = "";
       state.cars.forEach((car, idx) => {
+        const active = idx === localCarIndex;
         const btn = document.createElement("button");
         btn.type = "button";
-        const active = idx === state.activeCarIndex;
-        btn.className = `px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap border transition ${
-          active ? "gold-gradient border-amber-300" : "bg-[#141821] border-[#262c3d] text-slate-300"
+        btn.onclick = () => {
+          localCarIndex = idx;
+          selectedNumbers = [];
+          qty = 1;
+          renderAll();
+        };
+        btn.className = `shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
+          active ? "gold-gradient border-amber-300 shadow" : "bg-[#141821] border-[#262c3d] text-slate-300"
         }`;
         btn.textContent = car.title.split(" ").slice(0, 2).join(" ");
-        btn.onclick = () => {
-          state.activeCarIndex = idx;
-          selectedNumbers = [];
-          renderCarView();
-          renderCarSwitcher();
-        };
         wrap.appendChild(btn);
       });
     }
 
-    function renderCarView() {
+    function renderHero() {
       const car = activeCar();
-      const img = document.getElementById("carImage");
-      if (img.src !== car.image) img.src = car.image;
-      document.getElementById("carTitle").textContent = car.title;
-      document.getElementById("carSubtitle").textContent = car.subtitle;
-      document.getElementById("ticketPriceText").textContent = `${Number(car.price).toLocaleString()} Birr`;
+      const total = car.totalTickets || MAX_TICKETS;
+      const soldCount = (car.sold || []).length;
+      const pct = Math.min(100, Math.round((soldCount / total) * 100));
 
-      const sold = (car.sold || []).length;
-      const pct = Math.min(100, Math.round((sold / MAX_TICKETS) * 100));
-      document.getElementById("soldCountText").textContent = `${sold} / ${MAX_TICKETS}`;
+      document.getElementById("carImage").src = car.image || "";
+      document.getElementById("carTitle").textContent = car.title || "—";
+      document.getElementById("carSubtitle").textContent = car.subtitle || "—";
+      document.getElementById("soldCountText").textContent = `${soldCount} / ${total}`;
       document.getElementById("progressPct").textContent = `${pct}%`;
       document.getElementById("progressBar").style.width = `${pct}%`;
-      document.getElementById("qtyValue").textContent = qty;
-      renderSelectedPreview();
-      updateCountdown();
-    }
+      document.getElementById("ticketPriceText").textContent = `${Number(car.price || 0).toLocaleString()} ${tx("birr")}`;
+      document.getElementById("qtyValue").textContent = String(qty);
 
-    function updateCountdown() {
-      const target = new Date(activeCar().drawDate || Date.now()).getTime();
-      const diff = Math.max(0, target - Date.now());
-      const pad = n => String(Math.floor(n)).padStart(2, "0");
-      document.getElementById("cdDays").textContent = pad(diff / 86400000);
-      document.getElementById("cdHours").textContent = pad((diff % 86400000) / 3600000);
-      document.getElementById("cdMins").textContent = pad((diff % 3600000) / 60000);
-      document.getElementById("cdSecs").textContent = pad((diff % 60000) / 1000);
+      const wrap = document.getElementById("selectedPreviewWrap");
+      if (selectedNumbers.length) {
+        wrap.classList.remove("hidden");
+        document.getElementById("selectedNumsText").textContent = selectedNumbers.map(n => `#${n}`).join(", ");
+      } else {
+        wrap.classList.add("hidden");
+      }
+
+      document.getElementById("winnerDot").classList.toggle("hidden", !(state.winners && state.winners.length));
     }
 
     function changeQty(delta) {
-      qty = Math.max(1, Math.min(20, qty + delta));
-      if (selectedNumbers.length > qty) selectedNumbers = selectedNumbers.slice(0, qty);
-      document.getElementById("qtyValue").textContent = qty;
-      renderSelectedPreview();
+      const car = activeCar();
+      const freeCount = (car.totalTickets || MAX_TICKETS) - getTakenSet(car).size;
+      if (freeCount <= 0) return showToast(tx("noFreeTickets"));
+
+      qty = Math.max(1, Math.min(freeCount, qty + delta));
+      while (selectedNumbers.length > qty) selectedNumbers.pop();
+      renderHero();
+      showToast(tx("qtyUpdated")(qty));
     }
 
     function clearSelected() {
       selectedNumbers = [];
-      renderSelectedPreview();
-    }
-
-    function renderSelectedPreview() {
-      const wrap = document.getElementById("selectedPreviewWrap");
-      if (!selectedNumbers.length) {
-        wrap.classList.add("hidden");
-        return;
-      }
-      wrap.classList.remove("hidden");
-      document.getElementById("selectedNumsText").textContent = selectedNumbers.sort((a, b) => a - b).join(", ");
-    }
-
-    function getTakenSet(car) {
-      return new Set([...(car.sold || []), ...(car.pending || [])]);
-    }
-
-    function luckyPick(insidePicker = false) {
-      const car = activeCar();
-      const taken = getTakenSet(car);
-      const free = [];
-      for (let i = 1; i <= MAX_TICKETS; i++) if (!taken.has(i)) free.push(i);
-      if (free.length < qty) return showToast("Tikeetiin banaa gahaan hin jiru");
-      const pool = [...free];
-      const picks = [];
-      while (picks.length < qty && pool.length) {
-        const idx = Math.floor(Math.random() * pool.length);
-        picks.push(pool.splice(idx, 1)[0]);
-      }
-      selectedNumbers = picks.sort((a, b) => a - b);
-      renderSelectedPreview();
-      if (insidePicker) renderNumberGrid();
-      showToast(`Filatame: ${selectedNumbers.join(", ")}`);
+      renderHero();
     }
 
     function openNumberPicker() {
-      document.getElementById("numSearch").value = "";
-      document.getElementById("pickerModal").classList.add("open");
+      initPageRanges();
       renderNumberGrid();
+      document.getElementById("pickerModal").classList.add("open");
     }
 
     function renderNumberGrid() {
       const car = activeCar();
+      const total = car.totalTickets || MAX_TICKETS;
       const soldSet = new Set(car.sold || []);
       const pendingSet = new Set(car.pending || []);
       const selSet = new Set(selectedNumbers);
 
-      const searchVal = Number(document.getElementById("numSearch").value);
-      let start = 1, end = PAGE_SIZE;
-      if (searchVal >= 1 && searchVal <= MAX_TICKETS) {
-        start = Math.max(1, searchVal - 29);
-        end = Math.min(MAX_TICKETS, searchVal + 30);
-      } else {
-        const [s, e] = document.getElementById("pageRange").value.split("-").map(Number);
-        start = s || 1;
-        end = e || PAGE_SIZE;
+      const searchVal = Number(document.getElementById("numSearch").value || 0);
+      const [start, end] = (document.getElementById("pageRange").value || "1-500").split("-").map(Number);
+
+      const grid = document.getElementById("numberGrid");
+      grid.innerHTML = "";
+
+      const list = searchVal >= 1 && searchVal <= total ? [searchVal] : [];
+      if (!list.length) {
+        for (let n = start; n <= Math.min(total, end); n++) list.push(n);
       }
 
-      const frag = document.createDocumentFragment();
-      for (let n = start; n <= end; n++) {
+      list.forEach((n) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = n;
+        btn.textContent = String(n);
         btn.className = "num-btn";
-        if (soldSet.has(n)) {
-          btn.classList.add("sold");
-          btn.disabled = true;
-        } else if (pendingSet.has(n)) {
-          btn.classList.add("pending");
-          btn.disabled = true;
-        } else {
+        if (soldSet.has(n)) { btn.classList.add("sold"); btn.disabled = true; }
+        else if (pendingSet.has(n)) { btn.classList.add("pending"); btn.disabled = true; }
+        else {
           if (selSet.has(n)) btn.classList.add("selected");
           btn.onclick = () => toggleTicket(n);
         }
-        frag.appendChild(btn);
-      }
+        grid.appendChild(btn);
+      });
 
-      document.getElementById("numberGrid").replaceChildren(frag);
       document.getElementById("pickerProgress").textContent = `${selectedNumbers.length}/${qty}`;
-      document.getElementById("confirmPickCount").textContent = selectedNumbers.length;
+      document.getElementById("confirmPickCount").textContent = String(selectedNumbers.length);
     }
 
     function toggleTicket(n) {
       const idx = selectedNumbers.indexOf(n);
       if (idx >= 0) selectedNumbers.splice(idx, 1);
       else {
-        if (selectedNumbers.length >= qty) return showToast(`Hanga ${qty} qofa filachuu dandeessa`);
+        if (selectedNumbers.length >= qty) selectedNumbers.shift();
         selectedNumbers.push(n);
       }
       renderNumberGrid();
     }
 
-    function confirmPicker() {
-      if (!selectedNumbers.length) return showToast("Lakkoofsa tokko filadhaa");
-      closeModal("pickerModal");
-      renderSelectedPreview();
+    function luckyPick(insidePicker = false) {
+      const car = activeCar();
+      const total = car.totalTickets || MAX_TICKETS;
+      const taken = getTakenSet(car);
+      const free = [];
+      for (let i = 1; i <= total; i++) if (!taken.has(i)) free.push(i);
+      if (free.length < qty) return showToast(tx("needQtySlot"));
+
+      const picked = [];
+      const copy = [...free];
+      while (picked.length < qty && copy.length) {
+        const i = Math.floor(Math.random() * copy.length);
+        picked.push(copy.splice(i, 1)[0]);
+      }
+      selectedNumbers = picked.sort((a, b) => a - b);
+      renderHero();
+      if (insidePicker) renderNumberGrid();
     }
 
-    function closeModal(id) {
-      document.getElementById(id)?.classList.remove("open");
+    function confirmPicker() {
+      closeModal("pickerModal");
+      if (selectedNumbers.length) openCheckout();
     }
 
     function openCheckout() {
-      if (!selectedNumbers.length) luckyPick(false);
-      if (!selectedNumbers.length) return;
       const car = activeCar();
+      const freeCount = (car.totalTickets || MAX_TICKETS) - getTakenSet(car).size;
+      if (freeCount < qty) return showToast(tx("needQtySlot"));
+      if (selectedNumbers.length !== qty) luckyPick(false);
+
+      const totalBirr = qty * Number(car.price || 0);
       document.getElementById("sumCarName").textContent = car.title;
-      document.getElementById("sumQtyCalc").textContent = `${selectedNumbers.length} × ${Number(car.price).toLocaleString()} Birr`;
-      document.getElementById("sumTotalBirr").textContent = `${(selectedNumbers.length * car.price).toLocaleString()} Birr`;
+      document.getElementById("sumQtyCalc").textContent = `${qty} × ${Number(car.price || 0).toLocaleString()} ${tx("birr")}`;
+      document.getElementById("sumTotalBirr").textContent = `${totalBirr.toLocaleString()} ${tx("birr")}`;
       document.getElementById("sumTicketsBadges").innerHTML = selectedNumbers
-        .map(n => `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs font-black">#${n}</span>`)
+        .map(n => `<span class="px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black">#${n}</span>`)
         .join("");
 
-      document.getElementById("bankList").innerHTML = state.banks.map(b => `
-        <button type="button" onclick="copyBank('${b.account.replace(/'/g, "")}')"
-          class="w-full text-left bg-[#11151d] border border-[#2b3245] rounded-xl p-3 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-black text-amber-400">${b.name}</div>
-            <div class="text-[11px] text-slate-400">${b.owner}</div>
-          </div>
-          <div class="text-xs font-mono font-bold text-white">${b.account}</div>
-        </button>
-      `).join("");
-
-      document.getElementById("receiptStatusMsg").textContent = "";
+      renderBanks();
       goCheckoutStep(1);
       document.getElementById("checkoutModal").classList.add("open");
-    }
-
-    function copyBank(acc) {
-      navigator.clipboard?.writeText(acc).catch(() => {});
-      showToast(`Copied: ${acc}`);
     }
 
     function goCheckoutStep(step) {
       if (step === 2) {
         const name = document.getElementById("buyerName").value.trim();
         const phone = document.getElementById("buyerPhone").value.trim();
-        if (!name || !phone) return showToast("Maqaa fi bilbila guutaa");
+        if (!name || !phone) return showToast(tx("needNamePhone"));
       }
       ["checkoutStep1", "checkoutStep2", "checkoutStep3"].forEach((id, i) => {
         document.getElementById(id).classList.toggle("hidden", i + 1 !== step);
@@ -825,61 +1054,81 @@
       ["barStep1", "barStep2", "barStep3"].forEach((id, i) => {
         document.getElementById(id).className = `h-1.5 rounded-full ${i < step ? "bg-amber-400" : "bg-[#262c3d]"}`;
       });
-      document.getElementById("stepLabel").textContent = `Tarkaanfii ${step} / 3`;
+      document.getElementById("stepLabel").textContent = tx("stepOf")(step, 3);
+    }
+
+    function renderBanks() {
+      const wrap = document.getElementById("bankList");
+      wrap.innerHTML = "";
+      (state.banks || []).forEach((b) => {
+        const div = document.createElement("div");
+        div.className = "bg-[#181d28] border border-[#2b3245] rounded-xl p-3 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99]";
+        div.onclick = () => {
+          navigator.clipboard?.writeText(b.account || "");
+          showToast(tx("copied")(b.account || b.name));
+        };
+        div.innerHTML = `
+          <div>
+            <div class="text-xs font-black text-amber-300">${b.name}</div>
+            <div class="text-[11px] text-slate-400">${b.owner}</div>
+          </div>
+          <div class="text-xs font-extrabold text-white bg-[#11151d] px-2.5 py-1.5 rounded-lg border border-[#2e364a]">${b.account}</div>
+        `;
+        wrap.appendChild(div);
+      });
     }
 
     function checkReceiptDuplicate() {
       const ref = document.getElementById("receiptRefInput").value.trim().toUpperCase();
       const msg = document.getElementById("receiptStatusMsg");
-      if (!ref) {
-        msg.textContent = "";
-        return;
+      if (!ref) { msg.textContent = ""; return false; }
+      const used = (state.usedReceiptRefs || []).map(r => String(r).toUpperCase());
+      if (used.includes(ref)) {
+        msg.textContent = tx("refDuplicate");
+        msg.className = "text-[11px] font-bold mb-4 text-rose-400";
+        return true;
       }
-      const used = (state.usedReceiptRefs || []).includes(ref);
-      msg.className = `text-[11px] font-bold mb-4 ${used ? "text-rose-400" : "text-emerald-400"}`;
-      msg.textContent = used ? "Nagaheen kun duraan fayyadameera!" : "Qulqulluu dha";
+      msg.textContent = tx("refOk");
+      msg.className = "text-[11px] font-bold mb-4 text-emerald-400";
+      return false;
     }
 
-    async function renderCompressedDataUrl(bitmap, maxDim, quality) {
-      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/jpeg", quality);
-    }
-
-    async function compressAdaptive(file, targetMaxChars = 190000) {
-      const bitmap = await createImageBitmap(file);
-      const passes = [
-        [720, 0.62],
-        [580, 0.50],
-        [460, 0.40]
-      ];
-      let out = "";
-      for (const [dim, q] of passes) {
-        out = await renderCompressedDataUrl(bitmap, dim, q);
-        if (out.length <= targetMaxChars) break;
-      }
-      return out;
+    function compressImageFile(file, maxSide = 900, quality = 0.68) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error(tx("fileReadErr")));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error(tx("fileReadErr")));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+              else { width = Math.round((width * maxSide) / height); height = maxSide; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width; canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     async function handleProofUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
-      if (file.size > MAX_PROOF_BYTES) {
-        event.target.value = "";
-        return showToast("Suuraan 5MB ol hin ta'in");
-      }
+      if (file.size > MAX_PROOF_BYTES) return showToast(tx("fileTooBig"));
       try {
-        uploadedProofBase64 = await compressAdaptive(file, 180000);
-        const kb = Math.round(uploadedProofBase64.length * 0.75 / 1024);
+        uploadedProofBase64 = await compressImageFile(file);
         document.getElementById("proofPreviewImg").src = uploadedProofBase64;
-        document.getElementById("proofMetaBadge").textContent = `${file.name} (~${kb}KB)`;
+        document.getElementById("proofMetaBadge").textContent = file.name;
         document.getElementById("proofPreviewWrap").classList.remove("hidden");
-        document.getElementById("proofLabel").textContent = "Suuraan qophaa'eera";
-      } catch (_) {
-        showToast("Suuraa dubbisuu hin dandeenye");
+        document.getElementById("proofLabel").textContent = file.name;
+      } catch (e) {
+        showToast(e.message || tx("fileReadErr"));
       }
     }
 
@@ -888,110 +1137,100 @@
       document.getElementById("proofFile").value = "";
       document.getElementById("cameraFile").value = "";
       document.getElementById("proofPreviewWrap").classList.add("hidden");
-      document.getElementById("proofLabel").textContent = I18N[currentLang].tapUpload;
+      document.getElementById("proofLabel").textContent = t("tapUpload");
     }
 
-    function showReceiptInViewer(src, title = "Suuraa Nagahee") {
-      if (!src) return showToast("Suuraan nagahee hin jiru");
+    function openPreviewReceiptModal(srcOverride = null, titleOverride = null) {
+      const src = srcOverride || uploadedProofBase64;
+      if (!src) return;
       receiptZoomed = false;
-      document.getElementById("receiptViewerTitle").textContent = title;
       const img = document.getElementById("fullReceiptImg");
       img.src = src;
       img.style.transform = "scale(1)";
-      document.getElementById("zoomReceiptBtn").textContent = "🔍 Guddisi";
+      document.getElementById("receiptViewerTitle").textContent = titleOverride || tx("receiptTitle");
+      document.getElementById("zoomReceiptBtn").textContent = tx("zoomIn");
       document.getElementById("receiptViewerModal").classList.add("open");
-    }
-
-    function openPreviewReceiptModal() {
-      showReceiptInViewer(uploadedProofBase64, "Suuraa Nagahee (Preview)");
-    }
-
-    function openAdminReceiptModal(orderId) {
-      const order = (state.orders || []).find(o => o.id === orderId);
-      if (!order || !order.proof) return showToast("Suuraan nagahee hin jiru");
-      showReceiptInViewer(order.proof, `Nagahee — ${order.name || order.id}`);
     }
 
     function toggleReceiptZoom() {
       receiptZoomed = !receiptZoomed;
-      const img = document.getElementById("fullReceiptImg");
-      const btn = document.getElementById("zoomReceiptBtn");
-      img.style.transform = receiptZoomed ? "scale(1.85)" : "scale(1)";
-      btn.textContent = receiptZoomed ? "🔎 Xiqqeessi" : "🔍 Guddisi";
+      document.getElementById("fullReceiptImg").style.transform = receiptZoomed ? "scale(1.9)" : "scale(1)";
+      document.getElementById("zoomReceiptBtn").textContent = receiptZoomed ? tx("zoomOut") : tx("zoomIn");
     }
 
     async function submitOrder() {
-      if (!uploadedProofBase64) return showToast("Galarii keessaa suuraa nagahee filadhaa");
+      if (checkReceiptDuplicate()) return;
+      const name = document.getElementById("buyerName").value.trim();
+      const phone = document.getElementById("buyerPhone").value.trim();
+      const ref = document.getElementById("receiptRefInput").value.trim();
+      if (!name || !phone) return showToast(tx("needNamePhone"));
+      if (!uploadedProofBase64 && !ref) return showToast(tx("needRefOrProof"));
+
       const btn = document.getElementById("submitOrderBtn");
       btn.disabled = true;
 
-      try {
-        const car = activeCar();
-        const ref = document.getElementById("receiptRefInput").value.trim().toUpperCase();
-        state.usedReceiptRefs = Array.isArray(state.usedReceiptRefs) ? state.usedReceiptRefs : [];
-        if (ref && state.usedReceiptRefs.includes(ref)) {
-          btn.disabled = false;
-          return showToast("Nagaheen kun duraan fayyadameera!");
-        }
-
-        const ticketsCopy = [...selectedNumbers];
-        const orderId = "ORD-" + Date.now().toString(36).toUpperCase();
-
-        state.orders = Array.isArray(state.orders) ? state.orders : [];
-        state.orders.unshift({
-          id: orderId,
-          carIndex: state.activeCarIndex,
-          carTitle: car.title,
-          name: document.getElementById("buyerName").value.trim(),
-          phone: document.getElementById("buyerPhone").value.trim(),
-          tickets: ticketsCopy,
-          total: ticketsCopy.length * car.price,
-          receiptRef: ref || "",
-          proof: uploadedProofBase64,
-          status: "pending",
-          createdAt: Date.now()
-        });
-
-        car.pending = Array.from(new Set([...(car.pending || []), ...ticketsCopy]));
-        if (ref) state.usedReceiptRefs.push(ref);
-
-        await saveOnline();
-
-        selectedNumbers = [];
-        document.getElementById("receiptRefInput").value = "";
-        clearProofUpload();
-        renderSelectedPreview();
-        document.getElementById("orderRefBox").textContent = `Ref: ${orderId} • Tickets: ${ticketsCopy.join(", ")}`;
-        goCheckoutStep(3);
-      } catch (err) {
-        console.error("Submit order error:", err);
-        showToast("Ergaa hin dandeenye; irra deebi'ii yaali");
-      } finally {
+      const car = activeCar();
+      const taken = getTakenSet(car);
+      const tickets = selectedNumbers.filter(n => !taken.has(n));
+      if (tickets.length !== qty) {
         btn.disabled = false;
+        return showToast(tx("needQtySlot"));
       }
+
+      const orderId = `BQ-${Date.now().toString(36).toUpperCase()}`;
+      const order = {
+        id: orderId,
+        carIndex: localCarIndex,
+        carTitle: car.title,
+        name, phone, ref,
+        tickets,
+        totalBirr: qty * Number(car.price || 0),
+        proof: uploadedProofBase64,
+        status: "pending",
+        createdAt: new Date().toISOString()
+      };
+
+      car.pending = Array.from(new Set([...(car.pending || []), ...tickets]));
+      state.orders = [order, ...(state.orders || [])];
+      if (ref) state.usedReceiptRefs = Array.from(new Set([...(state.usedReceiptRefs || []), ref.toUpperCase()]));
+
+      await saveOnline();
+
+      selectedNumbers = [];
+      clearProofUpload();
+      document.getElementById("receiptRefInput").value = "";
+      document.getElementById("orderRefBox").textContent = `${orderId} • #${tickets.join(", #")}`;
+      goCheckoutStep(3);
+      renderAll();
+      showToast(tx("orderSubmitted"));
+      btn.disabled = false;
     }
 
     function openWinnersModal() {
-      document.getElementById("winnerDot").classList.add("hidden");
-      const list = document.getElementById("winnersList");
-      if (!state.winners.length) {
-        list.innerHTML = `<div class="text-xs text-slate-400 bg-[#181d28] p-3 rounded-xl">Ammaaf mo'ataan hin galmoofne.</div>`;
-      } else {
-        list.innerHTML = state.winners.map(w => `
-          <div class="bg-[#181d28] border border-amber-400/30 rounded-xl p-3">
-            <div class="text-xs font-black text-amber-400">${w.carTitle} — Ticket #${w.ticket}</div>
-            <div class="text-xs text-white font-bold mt-0.5">${w.name} (${w.phone})</div>
-          </div>
-        `).join("");
-      }
+      const wrap = document.getElementById("winnersList");
+      const list = state.winners || [];
+      wrap.innerHTML = list.length
+        ? list.map(w => `
+            <div class="bg-[#181d28] border border-amber-400/30 rounded-xl p-3">
+              <div class="text-xs font-black text-amber-400">${w.carTitle}</div>
+              <div class="text-sm font-extrabold text-white mt-0.5">${tx("winnerTicket")}: #${w.ticket}</div>
+              <div class="text-[11px] text-slate-400">${w.name || ""} • ${w.date || ""}</div>
+            </div>
+          `).join("")
+        : `<div class="text-xs text-slate-400 text-center py-6">${tx("noWinners")}</div>`;
       document.getElementById("winnersModal").classList.add("open");
     }
 
-    let tapCount = 0, tapTimer = null;
+    function closeModal(id) {
+      document.getElementById(id)?.classList.remove("open");
+    }
+
+    let tapCount = 0;
+    let tapTimer = null;
     document.getElementById("secretBrandTap").addEventListener("click", () => {
       tapCount++;
       clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => { tapCount = 0; }, 1400);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1200);
       if (tapCount >= 5) {
         tapCount = 0;
         document.getElementById("adminPinInput").value = "";
@@ -1001,237 +1240,243 @@
 
     function verifyAdminPin() {
       const pin = document.getElementById("adminPinInput").value.trim();
-      if (pin !== String(state.adminPin || "1234")) return showToast("PIN sirrii miti");
+      if (pin !== String(state.adminPin || "1234")) return showToast(tx("pinWrong"));
       closeModal("pinModal");
+      switchAdminTab("orders");
       document.getElementById("adminModal").classList.add("open");
-      renderAdminPanel();
     }
 
     async function changeAdminPin() {
-      const nextPin = prompt("PIN haaraa galchaa:", state.adminPin || "1234");
-      if (!nextPin || nextPin.trim().length < 4) return;
-      state.adminPin = nextPin.trim();
+      const next = prompt("PIN:");
+      if (!next || next.trim().length < 4) return;
+      state.adminPin = next.trim();
       await saveOnline();
-      showToast("PIN jijjiirameera");
+      showToast(tx("pinChanged"));
     }
 
     function switchAdminTab(tab) {
       activeAdminTab = tab;
-      ["orders", "cars", "banks", "winners"].forEach(t => {
-        document.getElementById("adminTab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+      ["orders", "cars", "banks", "winners"].forEach(k => {
+        document.getElementById(`adminTab${k[0].toUpperCase() + k.slice(1)}`).classList.toggle("hidden", k !== tab);
       });
-      document.querySelectorAll(".admin-tab").forEach(btn => {
-        const isAct = btn.textContent.toLowerCase().includes(tab);
-        btn.className = `admin-tab px-3 py-1.5 rounded-lg text-xs font-bold ${isAct ? "bg-amber-400 text-black" : "bg-[#1d2230] text-slate-300"}`;
+      const keys = ["orders", "cars", "banks", "winners"];
+      document.querySelectorAll("#adminModal .admin-tab").forEach((btn, i) => {
+        btn.className = `admin-tab px-3 py-1.5 rounded-lg text-xs font-bold ${
+          keys[i] === tab ? "bg-amber-400 text-black" : "bg-[#1d2230] text-slate-300"
+        }`;
       });
       renderAdminPanel();
     }
 
     function renderAdminPanel() {
-      const vaultLen = (state.usedReceiptRefs || []).length;
-      const kb = Math.round(new Blob([JSON.stringify(state)]).size / 1024);
-      document.getElementById("vaultStats").textContent =
-        `Vault: ${vaultLen.toLocaleString()} / ${MAX_RECEIPT_VAULT.toLocaleString()} • Doc: ${kb}KB`;
+      const vaultUsed = (state.usedReceiptRefs || []).length;
+      document.getElementById("vaultStats").textContent = tx("vaultLabel")(vaultUsed, MAX_RECEIPT_VAULT);
 
-      const pendingOrders = (state.orders || []).filter(o => o.status === "pending");
       const ordersEl = document.getElementById("adminTabOrders");
-      ordersEl.innerHTML = pendingOrders.length ? pendingOrders.map(o => `
-        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5">
-          <div class="flex justify-between text-xs font-black text-white">
-            <span>${o.name} (${o.phone})</span>
-            <span class="text-amber-400">${Number(o.total).toLocaleString()} Birr</span>
-          </div>
-          <div class="text-[11px] text-slate-400 mt-0.5">${o.carTitle} • #${(o.tickets || []).join(", ")}</div>
-          ${o.receiptRef ? `<div class="text-[11px] text-emerald-400 mt-0.5">Ref: ${o.receiptRef}</div>` : ""}
-          ${o.proof ? `
-            <button type="button" onclick="openAdminReceiptModal('${o.id}')" class="mt-2 w-full text-left block">
-              <img src="${o.proof}" alt="Nagahee" class="max-h-32 w-full object-cover rounded-lg border border-amber-400/35" />
-              <div class="text-[11px] font-bold text-amber-300 mt-1">🔍 Nagahee gadi tuqee ilaali</div>
-            </button>
-          ` : ""}
-          <div class="grid grid-cols-2 gap-2 mt-2.5">
-            <button type="button" onclick="approveOrder('${o.id}')" class="py-2 rounded-lg bg-emerald-500 text-black text-xs font-black">Approve</button>
-            <button type="button" onclick="rejectOrder('${o.id}')" class="py-2 rounded-lg bg-rose-600 text-white text-xs font-black">Reject</button>
-          </div>
-        </div>
-      `).join("") : `<div class="text-xs text-slate-400">Pending order hin jiru.</div>`;
+      const pendingOrders = (state.orders || []).filter(o => o.status === "pending");
+      ordersEl.innerHTML = pendingOrders.length
+        ? pendingOrders.map(o => `
+            <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5">
+              <div class="flex justify-between text-xs font-black text-white">
+                <span>${o.name} (${o.phone})</span>
+                <span class="text-amber-400">${Number(o.totalBirr || 0).toLocaleString()} ${tx("birr")}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${o.carTitle} • #${(o.tickets || []).join(", #")}</div>
+              ${o.ref ? `<div class="text-[11px] text-emerald-300 mt-0.5">Ref: ${o.ref}</div>` : ""}
+              <div class="flex gap-2 mt-2.5 flex-wrap">
+                ${o.proof ? `<button type="button" onclick="openPreviewReceiptModal(decodeURIComponent('${encodeURIComponent(o.proof)}'), '${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#11151d] border border-amber-400/40 text-amber-300 text-[11px] font-bold">${tx("viewReceiptBtn")}</button>` : `<span class="text-[11px] text-slate-500 self-center">${tx("noProof")}</span>`}
+                <button type="button" onclick="approveOrder('${o.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-emerald-950 text-[11px] font-black">${tx("approveBtn")}</button>
+                <button type="button" onclick="rejectOrder('${o.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[11px] font-bold">${tx("rejectBtn")}</button>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="text-xs text-slate-400 text-center py-6">${tx("noOrders")}</div>`;
 
-      document.getElementById("adminTabCars").innerHTML = state.cars.map((c, i) => `
-        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2 space-y-2">
-          <div class="flex items-center gap-2.5">
-            <img src="${c.image}" alt="${c.title}" class="w-16 h-12 rounded-lg object-cover border border-[#2b3245] shrink-0" />
-            <div class="flex-1 min-w-0">
-              <input id="carTitle_${i}" value="${c.title}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs text-white" />
+      const carsEl = document.getElementById("adminTabCars");
+      carsEl.innerHTML = state.cars.map((c, idx) => `
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2.5 space-y-2">
+          <div class="text-xs font-black text-amber-400">${tx("titleLabel")} #${idx + 1}</div>
+          <input id="carTitle_${idx}" value="${c.title}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs text-white" />
+          <input id="carSub_${idx}" value="${c.subtitle}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs text-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400">${tx("priceLabel")}</label>
+              <input id="carPrice_${idx}" type="number" value="${c.price}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">${tx("drawDaysLabel")}</label>
+              <input id="carDays_${idx}" type="number" value="${DEFAULT_DRAW_DAYS}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-2 text-xs text-white" />
             </div>
           </div>
-          <input id="carImgFile_${i}" type="file" accept="image/*" class="hidden" onchange="uploadCarImage(${i}, event)" />
-          <button type="button" onclick="document.getElementById('carImgFile_${i}').click()"
-            class="w-full py-1.5 rounded-lg bg-[#11151d] border border-amber-400/40 text-amber-300 text-xs font-bold">
-            🖼 Galarii Keessaa Suuraa Konkolaataa Filadhu
-          </button>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="carPrice_${i}" type="number" value="${c.price}" class="bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs text-white" />
-            <button type="button" onclick="saveCarEdit(${i})" class="rounded-lg gold-gradient text-xs font-black">Save</button>
-          </div>
+          <button type="button" onclick="saveCarAdmin(${idx})" class="w-full py-2 rounded-lg gold-gradient text-xs font-black">${tx("saveBtn")}</button>
         </div>
       `).join("");
 
-      document.getElementById("adminTabBanks").innerHTML = state.banks.map((b, i) => `
+      const banksEl = document.getElementById("adminTabBanks");
+      banksEl.innerHTML = (state.banks || []).map((b, i) => `
         <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 mb-2 space-y-1.5">
-          <div class="text-xs font-bold text-amber-400">${b.name}</div>
-          <input id="bankAcc_${i}" value="${b.account}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs text-white" />
-          <button type="button" onclick="saveBankEdit(${i})" class="w-full py-1.5 rounded-lg gold-gradient text-xs font-black">Update</button>
+          <input id="bankName_${i}" value="${b.name}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs text-white" />
+          <input id="bankOwner_${i}" value="${b.owner}" placeholder="${tx("ownerLabel")}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs text-white" />
+          <input id="bankAcc_${i}" value="${b.account}" placeholder="${tx("accountLabel")}" class="w-full bg-[#11151d] border border-[#2b3245] rounded-lg px-2.5 py-1.5 text-xs text-white" />
         </div>
-      `).join("");
+      `).join("") + `
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="addBankAdmin()" class="py-2.5 rounded-xl bg-[#1d2230] border border-[#2b3245] text-xs font-bold">${tx("addBankBtn")}</button>
+          <button type="button" onclick="saveBanksAdmin()" class="py-2.5 rounded-xl gold-gradient text-xs font-black">${tx("saveBtn")}</button>
+        </div>
+      `;
 
-      document.getElementById("adminTabWinners").innerHTML = `
-        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3 space-y-2.5">
-          <button type="button" onclick="drawWinner()" class="w-full py-2.5 rounded-xl gold-gradient text-xs font-black">🏆 Draw Winner (Active Car)</button>
-          <button type="button" onclick="resetActiveCar()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black">Reset Tickets (Active Car)</button>
+      const winEl = document.getElementById("adminTabWinners");
+      const car = activeCar();
+      winEl.innerHTML = `
+        <div class="bg-[#181d28] border border-[#2b3245] rounded-xl p-3.5 space-y-2.5">
+          <div class="text-xs font-black text-amber-400">${car.title}</div>
+          <button type="button" onclick="drawWinnerAdmin()" class="w-full py-2.5 rounded-xl gold-gradient text-xs font-black">${tx("drawBtn")}</button>
+          <button type="button" onclick="resetPoolAdmin()" class="w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold">${tx("resetPoolBtn")}</button>
         </div>
       `;
     }
 
-    async function uploadCarImage(i, event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      if (file.size > MAX_PROOF_BYTES) {
-        event.target.value = "";
-        return showToast("Suuraan 5MB ol hin ta'in");
-      }
-      try {
-        const bitmap = await createImageBitmap(file);
-        let imgData = await renderCompressedDataUrl(bitmap, 640, 0.58);
-        if (imgData.length > 150000) {
-          imgData = await renderCompressedDataUrl(bitmap, 500, 0.45);
-        }
-        state.cars[i].image = imgData;
-        await saveOnline();
-        renderCarView();
-        renderAdminPanel();
-        showToast("Suuraan konkolaataa jijjiirameera");
-      } catch (_) {
-        showToast("Suuraa konkolaataa fe'uu hin dandeenye");
-      }
-    }
-
     async function approveOrder(orderId) {
-      const order = (state.orders || []).find(o => o.id === orderId);
+      const order = state.orders.find(o => o.id === orderId);
       if (!order) return;
-      const car = state.cars[order.carIndex] || state.cars[0];
-      const tSet = new Set(order.tickets || []);
-      car.pending = (car.pending || []).filter(n => !tSet.has(n));
-      car.sold = Array.from(new Set([...(car.sold || []), ...(order.tickets || [])]));
-      state.orders = (state.orders || []).filter(o => o.id !== orderId);
+      const car = state.cars[order.carIndex] || activeCar();
+      car.pending = (car.pending || []).filter(n => !order.tickets.includes(n));
+      car.sold = Array.from(new Set([...(car.sold || []), ...order.tickets]));
+      order.status = "approved";
       await saveOnline();
-      showToast("Approved & removed from queue");
+      renderAdminPanel();
+      renderAll();
+      showToast(tx("approved"));
     }
 
     async function rejectOrder(orderId) {
-      const order = (state.orders || []).find(o => o.id === orderId);
+      const order = state.orders.find(o => o.id === orderId);
       if (!order) return;
-      const car = state.cars[order.carIndex] || state.cars[0];
-      const tSet = new Set(order.tickets || []);
-      car.pending = (car.pending || []).filter(n => !tSet.has(n));
-      state.orders = (state.orders || []).filter(o => o.id !== orderId);
+      const car = state.cars[order.carIndex] || activeCar();
+      car.pending = (car.pending || []).filter(n => !order.tickets.includes(n));
+      order.status = "rejected";
       await saveOnline();
-      showToast("Rejected & removed");
+      renderAdminPanel();
+      renderAll();
+      showToast(tx("rejected"));
     }
 
-    async function saveCarEdit(i) {
-      state.cars[i].title = document.getElementById(`carTitle_${i}`).value.trim() || state.cars[i].title;
-      state.cars[i].price = Number(document.getElementById(`carPrice_${i}`).value) || state.cars[i].price;
+    async function saveCarAdmin(idx) {
+      const c = state.cars[idx];
+      c.title = document.getElementById(`carTitle_${idx}`).value.trim() || c.title;
+      c.subtitle = document.getElementById(`carSub_${idx}`).value.trim() || c.subtitle;
+      c.price = Number(document.getElementById(`carPrice_${idx}`).value || c.price);
+      const days = Number(document.getElementById(`carDays_${idx}`).value || DEFAULT_DRAW_DAYS);
+      c.drawDate = computeDrawDateFromDays(days);
       await saveOnline();
-      showToast("Car saved");
+      renderAll();
+      showToast(tx("synced"));
     }
 
-    async function saveBankEdit(i) {
-      state.banks[i].account = document.getElementById(`bankAcc_${i}`).value.trim() || state.banks[i].account;
-      await saveOnline();
-      showToast("Bank updated");
+    function addBankAdmin() {
+      state.banks = [...(state.banks || []), { name: tx("newBankName"), owner: "Booniko Uqub", account: "" }];
+      renderAdminPanel();
     }
 
-    async function drawWinner() {
+    async function saveBanksAdmin() {
+      state.banks = (state.banks || []).map((b, i) => ({
+        name: document.getElementById(`bankName_${i}`)?.value.trim() || b.name,
+        owner: document.getElementById(`bankOwner_${i}`)?.value.trim() || b.owner,
+        account: document.getElementById(`bankAcc_${i}`)?.value.trim() || b.account
+      }));
+      await saveOnline();
+      renderBanks();
+      showToast(tx("synced"));
+    }
+
+    async function drawWinnerAdmin() {
       const car = activeCar();
-      if (!(car.sold || []).length) return showToast("Tikeetiin gurgurame hin jiru");
-      const ticket = car.sold[Math.floor(Math.random() * car.sold.length)];
-      state.winners.unshift({
+      const pool = car.sold || [];
+      if (!pool.length) return showToast(tx("noWinners"));
+      const ticket = pool[Math.floor(Math.random() * pool.length)];
+      const match = (state.orders || []).find(o => o.carIndex === localCarIndex && o.status === "approved" && (o.tickets || []).includes(ticket));
+      const locale = currentLang === "am" ? "am-ET" : currentLang === "om" ? "en-ET" : "en-US";
+      state.winners = [{
         carTitle: car.title,
         ticket,
-        name: "Verified Buyer",
-        phone: "—",
-        date: new Date().toISOString()
-      });
-      document.getElementById("winnerDot").classList.remove("hidden");
+        name: match?.name || "",
+        date: new Date().toLocaleDateString(locale)
+      }, ...(state.winners || [])];
       await saveOnline();
-      showToast(`Winner: #${ticket}`);
+      showToast(tx("drawDone")(ticket));
     }
 
-    async function resetActiveCar() {
-      if (!confirm("Tikeetii gurguramee fi pending haquu barbaaddaa?")) return;
+    async function resetPoolAdmin() {
       const car = activeCar();
       car.sold = [];
       car.pending = [];
-      state.orders = (state.orders || []).filter(o => Number(o.carIndex) !== state.activeCarIndex);
+      car.drawDate = computeDrawDateFromDays(DEFAULT_DRAW_DAYS);
       await saveOnline();
-      renderAdminPanel();
-      showToast("Reset complete");
+      renderAll();
+      showToast(tx("resetDone"));
+    }
+
+    function startCountdown() {
+      setInterval(() => {
+        const target = new Date(activeCar().drawDate || Date.now()).getTime();
+        const diff = Math.max(0, target - Date.now());
+        document.getElementById("cdDays").textContent = String(Math.floor(diff / 86400000)).padStart(2, "0");
+        document.getElementById("cdHours").textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, "0");
+        document.getElementById("cdMins").textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+        document.getElementById("cdSecs").textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+      }, 1000);
+    }
+
+    function renderAll() {
+      renderCarSwitcher();
+      renderHero();
+      if (document.getElementById("pickerModal").classList.contains("open")) renderNumberGrid();
+      if (document.getElementById("adminModal").classList.contains("open")) renderAdminPanel();
     }
 
     Object.assign(window, {
-      changeLang, openWinnersModal, changeQty, clearSelected, luckyPick,
-      openNumberPicker, renderNumberGrid, confirmPicker, closeModal,
-      openCheckout, copyBank, goCheckoutStep, checkReceiptDuplicate,
-      handleProofUpload, clearProofUpload, openPreviewReceiptModal,
-      openAdminReceiptModal, toggleReceiptZoom, submitOrder, verifyAdminPin,
-      changeAdminPin, switchAdminTab, uploadCarImage, approveOrder,
-      rejectOrder, saveCarEdit, saveBankEdit, drawWinner, resetActiveCar
+      changeLang, openWinnersModal, changeQty, clearSelected, openNumberPicker,
+      renderNumberGrid, luckyPick, confirmPicker, openCheckout, goCheckoutStep,
+      checkReceiptDuplicate, handleProofUpload, clearProofUpload, openPreviewReceiptModal,
+      toggleReceiptZoom, submitOrder, closeModal, verifyAdminPin, changeAdminPin,
+      switchAdminTab, approveOrder, rejectOrder, saveCarAdmin, addBankAdmin,
+      saveBanksAdmin, drawWinnerAdmin, resetPoolAdmin
     });
 
-    async function initCloudSync() {
-      initPageRanges();
-      renderCarSwitcher();
-      renderCarView();
-      setInterval(updateCountdown, 1000);
+    setSyncStatus("loading");
+    applyI18n();
+    startCountdown();
 
-      try { await signInAnonymously(auth); } catch (_) {}
-
-      onSnapshot(STATE_REF, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          const prevWinnersLen = (state.winners || []).length;
-          state = {
-            ...structuredClone(defaultState),
-            ...data,
-            cars: Array.isArray(data.cars) && data.cars.length ? data.cars : defaultState.cars,
-            banks: Array.isArray(data.banks) && data.banks.length ? data.banks : defaultState.banks,
-            orders: Array.isArray(data.orders) ? data.orders : [],
-            winners: Array.isArray(data.winners) ? data.winners : [],
-            usedReceiptRefs: Array.isArray(data.usedReceiptRefs) ? data.usedReceiptRefs : []
-          };
-          state.cars.forEach(c => {
-            c.totalTickets = MAX_TICKETS;
-            c.sold = Array.isArray(c.sold) ? c.sold : [];
-            c.pending = Array.isArray(c.pending) ? c.pending : [];
-          });
-          if (state.winners.length > prevWinnersLen) {
-            document.getElementById("winnerDot").classList.remove("hidden");
+    (async () => {
+      try {
+        await signInAnonymously(auth);
+        onSnapshot(STATE_REF, async (snap) => {
+          if (snap.exists()) {
+            const remote = snap.data();
+            state = {
+              ...structuredClone(defaultState),
+              ...remote,
+              cars: Array.isArray(remote.cars) && remote.cars.length ? remote.cars : structuredClone(defaultState.cars),
+              banks: Array.isArray(remote.banks) && remote.banks.length ? remote.banks : structuredClone(defaultState.banks)
+            };
+            if (localCarIndex >= state.cars.length) localCarIndex = 0;
+          } else {
+            await setDoc(STATE_REF, state);
           }
-          renderCarSwitcher();
-          renderCarView();
-          if (document.getElementById("pickerModal").classList.contains("open")) renderNumberGrid();
-          if (document.getElementById("adminModal").classList.contains("open")) renderAdminPanel();
-        } else {
-          setDoc(STATE_REF, state).catch(() => {});
-        }
-        document.getElementById("syncText").textContent = "Live";
-      }, (err) => {
-        console.error("Sync error:", err);
-        document.getElementById("syncText").textContent = "Offline";
-      });
-    }
-
-    initCloudSync();
+          setSyncStatus("ok");
+          renderAll();
+        }, (err) => {
+          console.error("Snapshot error:", err);
+          setSyncStatus("err");
+          renderAll();
+        });
+      } catch (err) {
+        console.error("Auth error:", err);
+        setSyncStatus("err");
+        renderAll();
+      }
+    })();
   </script>
 </body>
 </html>
